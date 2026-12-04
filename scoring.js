@@ -154,7 +154,12 @@ function scoreCv(level, ctx) {
     votSdMs: vots.length > 1 ? round(sd(vots), 1) : null, // experimental
   };
   const progress = clamp(events.length / level.reps, 0, 1);
-  const mannerOk = !level.requireMannerMatch || !classifiable || matches >= level.reps;
+  let mannerOk = !level.requireMannerMatch || !classifiable || matches >= level.reps;
+  if (level.requireMannerMatch && expected === MANNERS.VOICELESS_STOP && events.length >= level.reps) {
+    const voicedOrNasal = events.filter((e) => e.onsetClass === MANNERS.VOICED_STOP || e.onsetClass === MANNERS.NASAL).length;
+    const minExplicitVoiceless = Math.max(1, Math.ceil(level.reps * 0.66));
+    mannerOk = voicedOrNasal === 0 && matches >= minExplicitVoiceless;
+  }
   const passed = events.length >= level.reps && mannerOk;
   return { passed, progress, metrics, events, voicedFrames: flags.filter(Boolean).length };
 }
