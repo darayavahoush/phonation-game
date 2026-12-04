@@ -159,6 +159,23 @@ export class PhonationEngine {
     const { result, level, audio, sampleRate } = this.analyzer.endTrialWithAudio();
     if (!recognizer || !audio || result.quality.flags.includes('no_voicing')) return result;
     try {
+      if (level?.type === 'cv_syllable' && Array.isArray(result.events) && result.events.length >= 2) {
+        const slices = result.events.slice(0, 4).map((e) => {
+          const s = Math.max(0, Math.floor((e.tSec - 0.12) * sampleRate));
+          const end = Math.min(audio.length, Math.floor((e.tSec + 0.55) * sampleRate));
+          return end - s >= Math.floor(0.18 * sampleRate) ? audio.subarray(s, end) : null;
+        }).filter(Boolean);
+        if (slices.length >= 2) {
+          const recs = await Promise.all(slices.map((sl) => recognizer.recognize(sl, sampleRate, { level })));
+          const bad = recs.find((r) => r?.ok && r.consonant && (r.consonant.verdict === 'competitor_dominant' || r.consonant.competitorPeak > r.consonant.targetPeak + 0.05));
+          if (bad) { result.recognition = bad; return result; }
+          const okRecs = recs.filter((r) => r?.ok);
+          if (okRecs.length > 0) {
+            result.recognition = okRecs.reduce((a, b) => ((b.consonant?.targetPeak ?? 0) > (a.consonant?.targetPeak ?? 0) ? b : a));
+            return result;
+          }
+        }
+      }
       const rec = await recognizer.recognize(audio, sampleRate, { level });
       if (rec) result.recognition = rec;
     } catch (e) {

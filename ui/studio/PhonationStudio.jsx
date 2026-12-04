@@ -157,6 +157,7 @@ async function defaultRecognizer() {
 export default function PhonationStudio({ engineFactory, levels = STARTER_LEVELS, recognizerFactory = defaultRecognizer, denoiser, onResult, serverCheck = false }) {
   const [stage, setStage] = useState('welcome') // welcome | calibrating | menu | play | result
   const [busy, setBusy] = useState(false)
+  const [checking, setChecking] = useState(false)
   const [notice, setNotice] = useState(null)
   const [capture, setCapture] = useState(null)
   const [calWarn, setCalWarn] = useState([])
@@ -261,6 +262,7 @@ export default function PhonationStudio({ engineFactory, levels = STARTER_LEVELS
 
   const play = useCallback((l) => {
     stopAudio()
+    setChecking(false)
     setLevel(l); setResult(null); setHeard(false); setTally(0); setNotice(null); setNudge(false)
     trial.current = { t0: performance.now(), last: performance.now(), heard: false, nudged: false }
     A.current.begin(l, { captureAudio: set.recog || l.type === 'sustained_voicing' })
@@ -282,6 +284,7 @@ export default function PhonationStudio({ engineFactory, levels = STARTER_LEVELS
   const finish = useCallback(async () => {
     if (trial.current.done) return
     trial.current.done = true
+    setChecking(true)
     try {
       let r
       if (set.recog) {
@@ -327,14 +330,31 @@ export default function PhonationStudio({ engineFactory, levels = STARTER_LEVELS
         r.stars = 3
         r.mismatchReason = null
       }
-      if (r.passed) { setNextIdx((i) => (i + 1) % Math.max(list.length, 1)); afterPass() }
+      if (r.passed) {
+        if (run) {
+          const idx = QUESTS.indexOf(run.quest) * 5 + run.i
+          if (idx >= 0) {
+            setProg((p) => Math.max(p, idx + 1))
+            setStarsWon((a) => { const c = [...a]; c[idx] = Math.max(c[idx] || 0, r.stars || 1); return c })
+          }
+        } else {
+          const idx = list.findIndex((x) => x === level || (x.id && x.id === level?.id))
+          if (idx >= 0) {
+            setProg((p) => Math.max(p, idx + 1))
+            setStarsWon((a) => { const c = [...a]; c[idx] = Math.max(c[idx] || 0, r.stars || 1); return c })
+          }
+        }
+        setNextIdx((i) => (i + 1) % Math.max(list.length, 1)); afterPass()
+      }
       setPlays((n) => n + 1)
       setResult(r); setStage('result'); onResultRef.current?.(r, level)
       playClip(r.passed ? '/audio/pg/yay.mp3' : '/audio/pg/again.mp3')
     } catch (e) {
       setNotice({ kind: 'warn', text: `That try could not be scored: ${e?.message ?? e}` }); setStage('menu')
+    } finally {
+      setChecking(false)
     }
-  }, [set.recog, set.denoise, recognizerFactory, denoiser, level])
+  }, [set.recog, set.denoise, recognizerFactory, denoiser, level, run, list])
 
   // trial end rules + hidden-tab abort (rAF pauses in background tabs, so a trial would overrun)
   useEffect(() => {
@@ -527,18 +547,18 @@ export default function PhonationStudio({ engineFactory, levels = STARTER_LEVELS
 
       {(stage === 'play' || stage === 'result') && level && (
         <main className="st-play">
-          <VoiceStage read={A.current.read} active={stage === 'play'} goalMs={goal} glide={level.type === 'pitch_glide'} targetLabel={levelSay(level)} levelType={level.type} gain={GAIN[set.gain]} reduced={reduced} onOnset={() => setTally((n) => n + 1)} avatar={avatar} world={world} outfit={outfit} />
+          <VoiceStage read={A.current.read} active={stage === 'play' && !checking} goalMs={goal} glide={level.type === 'pitch_glide'} targetLabel={levelSay(level)} levelType={level.type} gain={GAIN[set.gain]} reduced={reduced} onOnset={() => setTally((n) => n + 1)} avatar={avatar} world={world} outfit={outfit} />
           <div className="st-copy" aria-live="polite">
             {stage === 'play' && <>
               {levelSay(level) && <div className="st-say" aria-hidden="true">{levelSay(level)}</div>}
               {run ? <p className="st-playstory">{(CAST[run.quest.chapters[run.i].who] || CAST.narr).icon} {run.quest.chapters[run.i].text}</p> : null}
               <h2>{levelPrompt(level)}</h2>
-              <p className="st-coach">{heard ? (goal ? 'Keep going! You’re doing it!' : 'Nice! I can hear you!') : 'Take a breath… then say it!'}</p>
-              {nudge && !heard && <p className="st-nudge">Try a little louder, or move closer to the microphone</p>}
+              <p className="st-coach">{checking ? 'Checking your sound…' : heard ? (goal ? 'Keep going! You’re doing it!' : 'Nice! I can hear you!') : 'Take a breath… then say it!'}</p>
+              {nudge && !heard && !checking && <p className="st-nudge">Try a little louder, or move closer to the microphone</p>}
               {reps && <div className="st-dots" aria-label={`${Math.min(tally, reps)} of ${reps}`}>{Array.from({ length: reps }, (_, i) => <i key={i} className={i < tally ? 'on' : ''} />)}</div>}
               <div className="st-actions">
-                <button className="st-btn ghost" onClick={() => say(levelPrompt(level), level)}><SvgSpeaker />Hear Demo</button>
-                <button className="st-btn ghost" onClick={finish}>I’m done</button>
+                <button className="st-btn ghost" disabled={checking} onClick={() => say(levelPrompt(level), level)}><SvgSpeaker />Hear Demo</button>
+                <button className="st-btn ghost" disabled={checking} onClick={finish}>{checking ? 'Checking…' : 'I’m done'}</button>
               </div>
             </>}
             {stage === 'result' && result && <>
