@@ -113,7 +113,7 @@ function scoreCv(level, ctx) {
     .map((n) => {
       const o = analyzeOnset(frames, flags, n.onsetIdx, hopSec, noise, {
         votBoundaryMs: level.votBoundaryMs,
-        voicingLagMs: VOICING_LAG_MS,
+        voicingLagMs: level.votBoundaryMs != null ? 0 : VOICING_LAG_MS,
       });
       return {
         tSec: round(frames[n.onsetIdx].t - ctx.t0, 2),
