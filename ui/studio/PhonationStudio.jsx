@@ -233,7 +233,14 @@ export default function PhonationStudio({ engineFactory, levels = STARTER_LEVELS
           }
         }
       } else r = await A.current.end()
-      if (r.recognition?.ok && (r.recognition?.consonant?.verdict === 'competitor_dominant' || (level?.type === 'sustained_voicing' && r.recognition?.vowel?.verdict === 'competitor_dominant'))) {
+      if (
+        r.recognition?.ok &&
+        (
+          r.recognition?.consonant?.verdict === 'competitor_dominant' ||
+          (r.recognition?.consonant && r.recognition.consonant.competitorPeak > r.recognition.consonant.targetPeak + 0.05) ||
+          (level?.type === 'sustained_voicing' && r.recognition?.vowel?.verdict === 'competitor_dominant')
+        )
+      ) {
         r.passed = false
         r.stars = Math.min(r.stars ?? 1, 1)
         r.mismatchReason = `I heard “${r.recognition.heard}” instead of “${level.syllable || level.sound}”.`

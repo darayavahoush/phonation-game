@@ -15,7 +15,7 @@ export const STARTER_LEVELS = [
   // 2. Single syllables, bilabial first
   { id: 'cv-ba-3', type: T.CV_SYLLABLE, syllable: 'ba', reps: 3, requireMannerMatch: true, label: '"ba" three times' },
   { id: 'cv-ma-3', type: T.CV_SYLLABLE, syllable: 'ma', reps: 3, requireMannerMatch: true, label: '"ma" three times' },
-  { id: 'cv-pa-3', type: T.CV_SYLLABLE, syllable: 'pa', reps: 3, votBoundaryMs: 18, requireMannerMatch: true, label: '"pa" three times' },
+  { id: 'cv-pa-3', type: T.CV_SYLLABLE, syllable: 'pa', reps: 3, votBoundaryMs: 28, requireMannerMatch: true, label: '"pa" three times' },
 
   // 3. Repetition
   { id: 'tr-ba-5', type: T.SYLLABLE_TRAIN, syllable: 'ba', minSyllables: 5, durationSec: 5, label: '"ba ba ba ba ba"' },
