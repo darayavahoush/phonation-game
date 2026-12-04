@@ -35,11 +35,14 @@ export class ServerRecognizer {
     this.name = 'modal-wav2vec2-ft';
     this._ready = null;
   }
-  ready() { // wakes the container; first call can take 20-60 s
-    if (!this._ready) this._ready = fetch(`${this.base}/health`).then((r) => { if (!r.ok) throw new Error('scorer ' + r.status); }).catch((e) => { this._ready = null; throw e; });
+  ready() {
+    if (!this._ready) {
+      const pingUrl = this.base.endsWith('/api') ? `${this.base}/score` : `${this.base}/health`;
+      this._ready = fetch(pingUrl).then((r) => { if (!r.ok) throw new Error('scorer ' + r.status); }).catch((e) => { this._ready = null; throw e; });
+    }
     return this._ready;
   }
-  async recognize(audio, sampleRate, { level } = {}) {
+  async recognize(audio, sampleRate, { level, result } = {}) {
     const base = { kind: 'phoneme', recognizer: this.name, modelId: this.name };
     const audioSec = audio.length / sampleRate;
     if (audioSec < 0.15) return { ...base, ok: false, reason: 'too_short', audioSec };
@@ -47,6 +50,8 @@ export class ServerRecognizer {
     const fd = new FormData();
     fd.append('file', wavBlobFrom(audio, sampleRate), 'clip.wav');
     if (syl) fd.append('target', syl[0] + syl[1]);
+    const reps = Math.max(1, result?.metrics?.syllableCount || level?.reps || 1);
+    fd.append('reps', String(reps));
     const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), this.timeoutMs);
     let r;
     try { r = await fetch(`${this.base}/score`, { method: 'POST', body: fd, signal: ctl.signal }); }
