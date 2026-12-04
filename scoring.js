@@ -100,8 +100,8 @@ function nucleiFor(level, ctx) {
   // Device-side gain/noise processing pumps the measured floor up and flattens dips between syllables, so the level
   // margins shrink; a frame still has to be periodic (YIN) to count, so noise alone cannot create a syllable.
   const relaxed = ctx.processed
-    ? { minSnrDb: Math.min(level.minSnrDb, 4), minDipDb: 1.5 }
-    : { minSnrDb: Math.min(level.minSnrDb, 6), minDipDb: 2.5 };
+    ? { minSnrDb: Math.min(level.minSnrDb, 4), minDipDb: 2.0, minSepSec: level.type === 'cv_syllable' ? 0.20 : 0.08 }
+    : { minSnrDb: Math.min(level.minSnrDb, 6), minDipDb: 4.0, minSepSec: level.type === 'cv_syllable' ? 0.20 : 0.08 };
   const nuclei = findNuclei(frames, flags, hopSec, noise.db, relaxed);
   return { flags, nuclei };
 }

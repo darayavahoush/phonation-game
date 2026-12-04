@@ -57,7 +57,7 @@ const SPECS = {
     defaults: (l) => ({
       reps: 3,
       maxDurationSec: (isPos(l.reps) ? l.reps : 3) * 4 + 8,
-      minSyllableMs: 35,
+      minSyllableMs: 50,
       votBoundaryMs: 30, // short-lag (voiced) vs long-lag (voiceless) boundary — experimental
       requireMannerMatch: false, // opt-in per level (enabled on UI/starter CV levels)
     }),
