@@ -7,6 +7,7 @@ import Clinician from './Clinician.jsx'
 import Face from './Face.jsx'
 import WorldMap from './WorldMap.jsx'
 import Scene from './Scene.jsx'
+import { analyzeFrame } from '../../recognition/formantTracker.js'
 import { REALM_STORY, AVATARS, WORLDS, SOUNDS, MODES, QUESTS, CAST, SURPRISES, makeLevel, cleanSound, chapterLevel } from './worlds.js'
 import './studio.css'
 
@@ -32,6 +33,35 @@ const SvgPlay = () => (
     <polygon points="6 4 20 12 6 20 6 4" />
   </svg>
 )
+
+function checkSustainedVowel(audio, sampleRate, targetSound) {
+  if (!audio || audio.length < sampleRate * 0.3) return { ok: true }
+  const target = String(targetSound || '').toLowerCase()[0]
+  if (!['a', 'o', 'm'].includes(target)) return { ok: true }
+  const winLen = Math.max(256, Math.round(sampleRate * 0.035))
+  const start = Math.floor(audio.length * 0.2)
+  const end = Math.floor(audio.length * 0.8) - winLen
+  if (end <= start) return { ok: true }
+  const f1s = []
+  const step = Math.max(winLen, Math.floor((end - start) / 12))
+  for (let i = start; i <= end; i += step) {
+    const res = analyzeFrame(audio.subarray(i, i + winLen), sampleRate, { minRms: 0.015 })
+    if (res && res.f1 != null) f1s.push(res.f1)
+  }
+  if (f1s.length < 2) return { ok: true }
+  f1s.sort((a, b) => a - b)
+  const medianF1 = f1s[Math.floor(f1s.length / 2)]
+  if (target === 'a' && medianF1 < 540) {
+    return { ok: false, reason: 'That sounded rounded or closed (like “ooo” or “mmm”) instead of an open “aaa”. Open your mouth wide for “aaah”!' }
+  }
+  if (target === 'o' && medianF1 > 650) {
+    return { ok: false, reason: 'That sounded wide open like “aaa”. Round your lips into an “ooo” shape!' }
+  }
+  if (target === 'm' && medianF1 > 520) {
+    return { ok: false, reason: 'Keep your lips gently closed to hum “mmm”!' }
+  }
+  return { ok: true }
+}
 
 const HOWTO = {
   sustained_voicing: ['Take a big breath.', 'Say the sound and keep it going, like a long train.', 'Fill the ring all the way round!'],
@@ -144,7 +174,14 @@ export default function PhonationStudio({ engineFactory, levels = STARTER_LEVELS
     setRun({ quest, i, twisted }); setLevel(l); setLabel(`Chapter ${QUESTS.indexOf(quest) * 5 + i + 1} of ${QUESTS.length * 5}`); setResult(null); setNotice(null); setCount(null)
     setScene({ lines }); setStage('scene')
   }
-  const startFromMap = (k) => { const q = QUESTS[Math.floor(k / 5)], c = k % 5; startChapter(q, c, !!q.chapters[c].twist) }
+  const startFromMap = (k) => {
+    const q = QUESTS[Math.floor(k / 5)], c = k % 5
+    const ch = q.chapters[c], l = chapterLevel(ch, !!ch.twist, q, c)
+    if (!l) return
+    setRun({ quest: q, i: c, twisted: !!ch.twist })
+    setLabel(`Chapter ${k + 1} of ${QUESTS.length * 5}`)
+    play(l)
+  }
   const startFree = () => { const l = makeLevel(sound, mode); if (l) choose(l, `“${cleanSound(sound)}”`) }
   const afterPass = () => { // surprise gift on about every other pass
     if (Math.random() < 0.55) { const g = SURPRISES[Math.floor(Math.random() * SURPRISES.length)]; setOutfit(g.gift); setToast(g); setTimeout(() => setToast(null), 3800) }
@@ -166,7 +203,7 @@ export default function PhonationStudio({ engineFactory, levels = STARTER_LEVELS
   const play = useCallback((l) => {
     setLevel(l); setResult(null); setHeard(false); setTally(0); setNotice(null); setNudge(false)
     trial.current = { t0: performance.now(), last: performance.now(), heard: false, nudged: false }
-    A.current.begin(l, { captureAudio: set.recog })
+    A.current.begin(l, { captureAudio: set.recog || l.type === 'sustained_voicing' })
     setStage('play')
   }, [set.recog])
 
@@ -186,11 +223,22 @@ export default function PhonationStudio({ engineFactory, levels = STARTER_LEVELS
           setNotice({ kind: 'warn', text: `The sound check could not run (${e?.message ?? e}). Your acoustic results are still valid.` })
           r = await A.current.end()
         }
+      } else if (level?.type === 'sustained_voicing') {
+        const out = A.current.endWithAudio()
+        r = out.result
+        if (r.passed && out.audio) {
+          const vchk = checkSustainedVowel(out.audio, out.sampleRate, level.sound || level.syllable)
+          if (!vchk.ok) {
+            r.passed = false
+            r.stars = Math.min(r.stars ?? 1, 1)
+            r.mismatchReason = vchk.reason
+          }
+        }
       } else r = await A.current.end()
-      if (r.recognition?.ok && r.recognition?.consonant?.verdict === 'competitor_dominant') {
+      if (r.recognition?.ok && (r.recognition?.consonant?.verdict === 'competitor_dominant' || (level?.type === 'sustained_voicing' && r.recognition?.vowel?.verdict === 'competitor_dominant'))) {
         r.passed = false
         r.stars = Math.min(r.stars ?? 1, 1)
-        r.mismatchReason = `I heard “${r.recognition.heard}” instead of “${level.syllable}”.`
+        r.mismatchReason = `I heard “${r.recognition.heard}” instead of “${level.syllable || level.sound}”.`
       }
       if (r.passed) { setNextIdx((i) => (i + 1) % Math.max(list.length, 1)); afterPass() }
       setPlays((n) => n + 1)
@@ -299,8 +347,12 @@ export default function PhonationStudio({ engineFactory, levels = STARTER_LEVELS
           {processing && <p className="st-notice warn" role="alert">This device is changing the sound (noise, echo or volume processing). The game still works; for clinician-grade readings, a grown-up can try another microphone or browser.</p>}
           {calWarn.includes('unstable_background') && <p className="st-notice warn">We heard sound while measuring the room, so quiet voices may be missed. <button className="st-link" onClick={recalibrate}>Measure the room again</button></p>}
           <nav className="st-tabs" aria-label="Choose what to do">
-            {[['quests', 'Level Cards'], ['sounds', 'Custom Sound'], ['friends', 'Companions']].map(([id, t]) => <button key={id} className={tab === id ? 'on' : ''} aria-pressed={tab === id} onClick={() => setTab(id)}>{t}</button>)}
+            {[['quests', 'Level Cards'], ['map', 'Quest Map'], ['sounds', 'Custom Sound'], ['friends', 'Companions']].map(([id, t]) => <button key={id} className={tab === id ? 'on' : ''} aria-pressed={tab === id} onClick={() => setTab(id)}>{t}</button>)}
           </nav>
+
+          {tab === 'map' && (
+            <WorldMap quests={QUESTS} prog={prog} stars={starsWon} openAll={set.openAll} avatar={avatar} reduced={reduced} onGo={startFromMap} />
+          )}
 
           {tab === 'quests' && (
             <section className="st-level-cards" aria-label="Level cards">

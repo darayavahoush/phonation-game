@@ -6,6 +6,7 @@ export function adapt(engine) {
     calibrate: (ms) => engine.calibrate(ms),
     begin: (level, opts) => engine.beginTrial(level, opts),
     end: (recognizer) => recognizer ? engine.endTrialAndRecognize(recognizer) : Promise.resolve(end.call(engine)),
+    endWithAudio: () => engine.analyzer ? engine.analyzer.endTrialWithAudio() : { result: end.call(engine), audio: null, sampleRate: 16000 },
     stop: () => engine.stop(),
     read() { const l = engine.live || {}; return { voiced: !!l.voiced, level: Math.max(0, Math.min(1, l.intensityNorm ?? l.intensity ?? 0)), pitch: l.f0Hz ?? l.pitchHz ?? l.f0 ?? l.pitch ?? null } },
   }
