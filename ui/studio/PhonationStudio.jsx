@@ -206,6 +206,9 @@ export default function PhonationStudio({ engineFactory, levels = STARTER_LEVELS
     try {
       const engine = engineFactory ? engineFactory() : demo() ? new MockEngine() : new PhonationEngine()
       A.current = adapt(engine)
+      if (set.recog && !recog.current) {
+        recognizerFactory().then((r) => { recog.current = r; return r?.ready?.() }).catch(() => {})
+      }
       const cs = await A.current.start()
       setCapture(cs); setStage('calibrating')
       const cal = await A.current.calibrate(1500)
@@ -553,7 +556,9 @@ export default function PhonationStudio({ engineFactory, levels = STARTER_LEVELS
               {levelSay(level) && <div className="st-say" aria-hidden="true">{levelSay(level)}</div>}
               {run ? <p className="st-playstory">{(CAST[run.quest.chapters[run.i].who] || CAST.narr).icon} {run.quest.chapters[run.i].text}</p> : null}
               <h2>{levelPrompt(level)}</h2>
-              <p className="st-coach">{checking ? 'Checking your sound…' : heard ? (goal ? 'Keep going! You’re doing it!' : 'Nice! I can hear you!') : 'Take a breath… then say it!'}</p>
+              {checking
+                ? <div className="st-checking" role="status" aria-live="polite"><span className="st-checking-dots"><i /><i /><i /></span><span>Checking your sound…</span></div>
+                : <p className="st-coach">{heard ? (goal ? 'Keep going! You’re doing it!' : 'Nice! I can hear you!') : 'Take a breath… then say it!'}</p>}
               {nudge && !heard && !checking && <p className="st-nudge">Try a little louder, or move closer to the microphone</p>}
               {reps && <div className="st-dots" aria-label={`${Math.min(tally, reps)} of ${reps}`}>{Array.from({ length: reps }, (_, i) => <i key={i} className={i < tally ? 'on' : ''} />)}</div>}
               <div className="st-actions">

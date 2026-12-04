@@ -28,7 +28,7 @@ function splitSyllable(s) {
 }
 
 export class ServerRecognizer {
-  constructor({ baseUrl = import.meta.env.VITE_SCORER_URL, timeoutMs = 12000 } = {}) {
+  constructor({ baseUrl = import.meta.env.VITE_SCORER_URL, timeoutMs = 25000 } = {}) {
     if (!baseUrl) throw new Error('ServerRecognizer: set VITE_SCORER_URL');
     this.base = baseUrl.replace(/\/$/, '');
     this.timeoutMs = timeoutMs;

@@ -241,3 +241,10 @@
 .st-lcard-body h3 { margin: 0; font: 700 1.05rem var(--display); color: #fff; }
 .st-lcard-body p { margin: 0 0 .65rem; font-size: .86rem; color: rgba(255,255,255,.82); line-height: 1.38; flex: 1; }
 .st-lcard-body .st-btn { width: 100%; justify-content: center; padding: .6rem 1rem; font-size: .95rem; }
+
+.st-checking { display: inline-flex; align-items: center; gap: .7rem; margin: .6rem auto; padding: .55rem 1.1rem; border-radius: 999px; background: rgba(255, 208, 138, .12); border: 1px solid rgba(255, 208, 138, .3); color: #FFD08A; font-weight: 700; font-size: 1rem; }
+.st-checking-dots { display: inline-flex; gap: .3rem; align-items: center; }
+.st-checking-dots i { width: .48rem; height: .48rem; border-radius: 50%; background: #FF9B54; display: block; animation: st-bounce 1s ease-in-out infinite; }
+.st-checking-dots i:nth-child(2) { animation-delay: .15s; }
+.st-checking-dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes st-bounce { 0%, 80%, 100% { transform: scale(.65); opacity: .45; } 40% { transform: scale(1.15); opacity: 1; } }
