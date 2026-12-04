@@ -14,7 +14,10 @@ export const TYPE_LABEL = { sustained_voicing: 'Hold a sound', cv_syllable: 'Pop
 export const levelList = (src) => (Array.isArray(src) ? src : Object.values(src || {}))
 // i / n: position within its group, so levels with no name or target become "Level 1", "Level 2", ...
 // The thing the child actually says: starter levels use `syllable` / `sound`, custom ones may use `target`.
-export const levelTarget = (l) => l.target ?? l.syllable ?? l.sound ?? null
+export const levelTarget = (l) => {
+  const raw = l.syllable ?? l.sound ?? (typeof l.target === 'string' ? l.target : null)
+  return raw ?? null
+}
 // Big text for the stage: a single syllable, repeated for trains ("ba ba ba"), stretched for sustained sounds ("aaa").
 export const levelSay = (l) => {
   const t = levelTarget(l); if (!t) return null
