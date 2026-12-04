@@ -39,7 +39,7 @@ export const levelPrompt = (l) => {
   }[l.type] ?? 'Make a sound.'
 }
 export const levelGoalMs = (l) => l.targetMs ?? l.minDurationMs ?? l.durationMs ?? (l.targetDurationSec ? l.targetDurationSec * 1000 : null) ?? (l.seconds ? l.seconds * 1000 : l.targetSeconds ? l.targetSeconds * 1000 : null)
-export const silenceEndMs = (l) => (l.type === 'cv_syllable' ? 3000 : 1600)
+export const silenceEndMs = (l) => (l.type === 'cv_syllable' ? 1300 : 1100)
 // small facts that make levels of the same type look different on the menu
 export const levelChips = (l) => {
   const ms = levelGoalMs(l), c = []

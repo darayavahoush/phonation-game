@@ -135,6 +135,11 @@ function scoreCv(level, ctx) {
     if (expected === MANNERS.VOICED_STOP || expected === MANNERS.NASAL) {
       return e.onsetClass !== MANNERS.VOICELESS_STOP;
     }
+    if (expected === MANNERS.VOICELESS_STOP) {
+      // Reject voiced stops (short VOT / immediate voicing like 'da'/'ba') and strong nasals;
+      // do not falsely fail 'no_consonant_cue' when a laptop mic filters the soft 'p' burst.
+      return e.onsetClass !== MANNERS.VOICED_STOP && e.onsetClass !== MANNERS.NASAL;
+    }
     return false;
   }).length : null;
   const vots = events.map((e) => e.votMs).filter((v) => v != null);
