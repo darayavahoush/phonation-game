@@ -214,13 +214,11 @@ export default function PhonationStudio({ engineFactory, levels = STARTER_LEVELS
       let r
       if (set.recog) {
         try {
-          if (!recog.current) { setNotice({ kind: 'info', text: 'Loading the sound check model…' }); recog.current = await recognizerFactory() }
+          if (!recog.current) { recog.current = await recognizerFactory() }
           let rec = recog.current
           if (set.denoise && denoiser) { const { withDenoise } = await denoiser(); rec = withDenoise(rec) }
           r = await A.current.end(rec)
-          setNotice(null)
-        } catch (e) {
-          setNotice({ kind: 'warn', text: `The sound check could not run (${e?.message ?? e}). Your acoustic results are still valid.` })
+        } catch {
           r = await A.current.end()
         }
       } else if (level?.type === 'sustained_voicing') {
@@ -422,7 +420,7 @@ export default function PhonationStudio({ engineFactory, levels = STARTER_LEVELS
 
       {(stage === 'play' || stage === 'result') && level && (
         <main className="st-play">
-          <VoiceStage read={A.current.read} active={stage === 'play'} goalMs={goal} glide={level.type === 'pitch_glide'} gain={GAIN[set.gain]} reduced={reduced} onOnset={() => setTally((n) => n + 1)} avatar={avatar} world={world} outfit={outfit} />
+          <VoiceStage read={A.current.read} active={stage === 'play'} goalMs={goal} glide={level.type === 'pitch_glide'} targetLabel={levelSay(level)} levelType={level.type} gain={GAIN[set.gain]} reduced={reduced} onOnset={() => setTally((n) => n + 1)} avatar={avatar} world={world} outfit={outfit} />
           <div className="st-copy" aria-live="polite">
             {stage === 'play' && <>
               {levelSay(level) && <div className="st-say" aria-hidden="true">{levelSay(level)}</div>}

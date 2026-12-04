@@ -8,10 +8,10 @@ const PAL = { glass: [143, 224, 212], lamp: [255, 155, 84] } // mint-light -> em
 const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t))
 const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`
 
-export default function VoiceStage({ read, active, goalMs, glide, gain = 1, reduced, onOnset, avatar, world, outfit }) {
+export default function VoiceStage({ read, active, goalMs, glide, targetLabel, levelType, gain = 1, reduced, onOnset, avatar, world, outfit }) {
   const ref = useRef(null)
   const cfg = useRef({})
-  cfg.current = { read, active, goalMs, glide, gain, reduced, onOnset, avatar, world, outfit }
+  cfg.current = { read, active, goalMs, glide, targetLabel, levelType, gain, reduced, onOnset, avatar, world, outfit }
 
   useEffect(() => {
     const cv = ref.current
@@ -27,7 +27,7 @@ export default function VoiceStage({ read, active, goalMs, glide, gain = 1, redu
     const frame = (now) => {
       const dt = Math.max(0, Math.min(0.1, (now - last) / 1000)); last = now
       if (W < 2 || H < 2) { raf = requestAnimationFrame(frame); return } // canvas not laid out yet
-      const { read, active, goalMs, glide, gain, reduced, onOnset, avatar, world, outfit } = cfg.current
+      const { read, active, goalMs, glide, targetLabel, levelType, gain, reduced, onOnset, avatar, world, outfit } = cfg.current
       const v = active ? read() : { voiced: false, level: 0, pitch: null }
       const k = reduced ? 1 : 1 - Math.exp(-dt / 0.09) // ~90 ms response: feels instant, not jittery
       const base = Math.min(W, H) * 0.2
@@ -64,6 +64,69 @@ export default function VoiceStage({ read, active, goalMs, glide, gain = 1, redu
         const pn = v.voiced && v.pitch ? Math.max(0, Math.min(1, (Math.log2(v.pitch) - Math.log2(100)) / (Math.log2(500) - Math.log2(100)))) : null
         S.cyc += ((pn == null ? S.cyc : 2 + pn * 4) - S.cyc) * 0.06
         const N = S.hist.length
+        // Target sound shape pattern (e.g. "pa": crisp puff spike -> gap -> vowel hill)
+        if (targetLabel) {
+          const isVoiceless = /^[ptk]/i.test(targetLabel)
+          const isTrain = levelType === 'syllable_train'
+          const isHold = levelType === 'sustained_voicing'
+          const shapeAt = (u) => {
+            if (isHold) return Math.sin(Math.PI * Math.min(1, Math.max(0, u))) * 0.72
+            if (isTrain) return Math.pow(Math.max(0, Math.sin(u * Math.PI * 5)), 1.6) * 0.65
+            if (isVoiceless) {
+              // Puff spike at u ~ 0.18, gap at 0.28, open vowel hill peaking at 0.58
+              const puff = Math.exp(-Math.pow((u - 0.18) / 0.045, 2)) * 0.42
+              const vowel = Math.exp(-Math.pow((u - 0.56) / 0.18, 2)) * 0.78
+              return Math.max(puff, vowel)
+            }
+            return Math.exp(-Math.pow((u - 0.5) / 0.22, 2)) * 0.72
+          }
+          const gw = W * 0.44, gx0 = W * 0.04
+          ctx.save()
+          // Dashed ghost guide in the shape of the target sound
+          ctx.beginPath()
+          ctx.setLineDash([6, 6])
+          for (let px = 0; px <= gw; px += 4) {
+            const u = px / gw
+            const amp = shapeAt(u) * H * 0.34
+            const yTop = H * 0.5 - amp
+            px === 0 ? ctx.moveTo(gx0 + px, yTop) : ctx.lineTo(gx0 + px, yTop)
+          }
+          ctx.lineWidth = 3
+          ctx.strokeStyle = v.voiced ? 'rgba(255, 224, 130, 0.85)' : 'rgba(255, 255, 255, 0.32)'
+          ctx.stroke()
+          ctx.beginPath()
+          for (let px = 0; px <= gw; px += 4) {
+            const u = px / gw
+            const amp = shapeAt(u) * H * 0.34
+            const yBot = H * 0.5 + amp
+            px === 0 ? ctx.moveTo(gx0 + px, yBot) : ctx.lineTo(gx0 + px, yBot)
+          }
+          ctx.stroke()
+          ctx.setLineDash([])
+          // When child speaks, fill their live energy right into that target pattern
+          if (v.voiced) {
+            const fillRatio = Math.min(1, 0.25 + v.level * gain * 0.85)
+            ctx.beginPath()
+            for (let px = 0; px <= gw; px += 4) {
+              const u = px / gw
+              const amp = shapeAt(u) * H * 0.34 * fillRatio
+              px === 0 ? ctx.moveTo(gx0 + px, H * 0.5 - amp) : ctx.lineTo(gx0 + px, H * 0.5 - amp)
+            }
+            for (let px = gw; px >= 0; px -= 4) {
+              const u = px / gw
+              const amp = shapeAt(u) * H * 0.34 * fillRatio
+              ctx.lineTo(gx0 + px, H * 0.5 + amp)
+            }
+            ctx.closePath()
+            ctx.fillStyle = rgba(AV.glow, 0.28)
+            ctx.fill()
+          }
+          ctx.font = '800 18px system-ui, sans-serif'
+          ctx.fillStyle = v.voiced ? 'rgba(255, 232, 163, 0.95)' : 'rgba(255, 255, 255, 0.45)'
+          ctx.textAlign = 'center'
+          ctx.fillText(targetLabel, gx0 + gw * 0.5, H * 0.5 + 6)
+          ctx.restore()
+        }
         for (let L = 0; L < 3; L++) {
           ctx.beginPath(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'
           for (let x = 0; x <= W; x += 4) {

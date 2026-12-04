@@ -136,9 +136,9 @@ function scoreCv(level, ctx) {
       return e.onsetClass !== MANNERS.VOICELESS_STOP;
     }
     if (expected === MANNERS.VOICELESS_STOP) {
-      // Reject voiced stops (short VOT / immediate voicing like 'da'/'ba') and strong nasals;
-      // do not falsely fail 'no_consonant_cue' when a laptop mic filters the soft 'p' burst.
-      return e.onsetClass !== MANNERS.VOICED_STOP && e.onsetClass !== MANNERS.NASAL;
+      // Strictly require a detected voiceless aspiration burst (so voiced/pre-voiced 'ba'/'da'
+      // cannot slip through as 'no_consonant_cue' or 'voiced_stop').
+      return e.onsetClass === MANNERS.VOICELESS_STOP;
     }
     return false;
   }).length : null;
