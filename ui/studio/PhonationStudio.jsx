@@ -126,7 +126,7 @@ export default function PhonationStudio({ engineFactory, levels = STARTER_LEVELS
   const avatar = AVATARS.find((a) => a.id === avatarId) || AVATARS[0]
   const worldId = run ? run.quest.world : Object.keys(WORLDS)[plays % Object.keys(WORLDS).length]
   const world = WORLDS[worldId]
-  const [set, setSet] = useState({ gain: 'normal', clinician: false, recog: false, denoise: false, openAll: false })
+  const [set, setSet] = useState({ gain: 'normal', clinician: false, recog: !!serverCheck, denoise: false, openAll: false })
   const reduced = useMemo(() => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches, [])
 
   useEffect(() => { window.scrollTo?.(0, 0) }, [stage]) // new screen starts at the top (phones keep the menu's scroll otherwise)
@@ -277,7 +277,7 @@ export default function PhonationStudio({ engineFactory, levels = STARTER_LEVELS
     <div className="st-root" data-stage={stage} data-world={worldId} style={{ background: `linear-gradient(180deg, ${world.sky[0]} 0%, ${world.sky[1]} 50%, ${world.sky[2]} 100%)`, '--av0': `rgb(${avatar.glow})`, '--av1': `rgb(${avatar.body})` }}>
       {toast && <div className="st-toast" role="status">{toast.text}</div>}
       <header className="st-top">
-        <h1>Voice Quest</h1>
+        <h1>SoundSprout</h1>
         {stage !== 'welcome' && (
           <details className="st-settings">
             <summary>Settings</summary>
@@ -440,6 +440,9 @@ export default function PhonationStudio({ engineFactory, levels = STARTER_LEVELS
               {result.mismatchReason && <p className="st-heardn">{result.mismatchReason}</p>}
               {!result.mismatchReason && level.type === 'cv_syllable' && !result.passed && result.metrics?.expectedManner && result.metrics.expectedManner !== 'other' && (result.metrics.mannerMatches ?? 0) < level.reps && (
                 <p className="st-heardn">That sounded like a different sound (e.g. voiced “da/ba” vs soft air puff “pa”). Try saying “{level.syllable}” clearly!</p>
+              )}
+              {!result.mismatchReason && level.type === 'syllable_train' && !result.passed && result.metrics?.mannerOk === false && (
+                <p className="st-heardn">That sounded like a different consonant (e.g. “pa” instead of “{level.syllable}”). Try saying “{level.syllable}” clearly!</p>
               )}
               {level.type === 'cv_syllable' && result.metrics?.syllableCount != null && <p className="st-heardn">Heard {result.metrics.syllableCount} of {level.reps} “{level.syllable}”.</p>}
               {!result.passed && result.quality?.reliable === false && <><p>{adviceFor(result.quality).text}</p><p className="st-why">Why: {adviceFor(result.quality).why}{result.quality.noiseFloorDb != null && ` (room floor ${result.quality.noiseFloorDb} dB, your voice ${result.quality.snrDb ?? '–'} dB above it)`}</p></>}

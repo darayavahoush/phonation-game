@@ -171,8 +171,28 @@ function scoreTrain(level, ctx) {
   let rateOk = true;
   if (level.targetRateMin != null) rateOk = rateOk && rate != null && rate >= level.targetRateMin;
   if (level.targetRateMax != null) rateOk = rateOk && rate != null && rate <= level.targetRateMax;
+
+  // Enforce consonant manner check on syllable trains (e.g. reject "pa pa pa" when target is "ma")
+  let mannerOk = true;
+  const expected = mannerOf(level.syllable);
+  if (expected !== MANNERS.OTHER && nuclei.length > 0) {
+    const onsets = nuclei.map((n) => analyzeOnset(ctx.frames, flags, n.onsetIdx, ctx.hopSec, ctx.noise, {
+      votBoundaryMs: level.votBoundaryMs,
+      voicingLagMs: VOICING_LAG_MS,
+    }));
+    if (expected === MANNERS.VOICED_STOP || expected === MANNERS.NASAL) {
+      const voicelessHits = onsets.filter((o) => o.onsetClass === MANNERS.VOICELESS_STOP).length;
+      if (voicelessHits > onsets.length / 2) mannerOk = false;
+    } else if (expected === MANNERS.VOICELESS_STOP) {
+      const voicelessHits = onsets.filter((o) => o.onsetClass === MANNERS.VOICELESS_STOP).length;
+      if (voicelessHits < Math.ceil(onsets.length / 2)) mannerOk = false;
+    }
+    metrics.expectedManner = expected;
+    metrics.mannerOk = mannerOk;
+  }
+
   const progress = clamp(nuclei.length / level.minSyllables, 0, 1);
-  const passed = nuclei.length >= level.minSyllables && rateOk;
+  const passed = nuclei.length >= level.minSyllables && rateOk && mannerOk;
   return { passed, progress, metrics, events, voicedFrames: flags.filter(Boolean).length };
 }
 
