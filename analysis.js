@@ -141,8 +141,8 @@ export function findNuclei(frames, flags, hopSec, noiseDb, opts = {}) {
 export function analyzeOnset(frames, flags, onsetIdx, hopSec, noise, opts = {}) {
   const {
     lookBackSec = 0.08,
-    burstRiseDb = 7,
-    burstAboveNoiseDb = 6,
+    burstRiseDb = 4,
+    burstAboveNoiseDb = 3,
     votBoundaryMs = 30,
     nasalMurmurDb = 30,
     voicingLagMs = 0,

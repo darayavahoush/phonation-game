@@ -316,6 +316,16 @@ export default function PhonationStudio({ engineFactory, levels = STARTER_LEVELS
         r.passed = false
         r.stars = Math.min(r.stars ?? 1, 1)
         r.mismatchReason = `I heard “${r.recognition.heard}” instead of “${level.syllable || level.sound}”.`
+      } else if (
+        r.recognition?.ok &&
+        level?.type === 'cv_syllable' &&
+        (r.metrics?.syllableCount ?? 0) >= level.reps &&
+        r.recognition?.consonant &&
+        r.recognition.consonant.targetPeak > r.recognition.consonant.competitorPeak + 0.05
+      ) {
+        r.passed = true
+        r.stars = 3
+        r.mismatchReason = null
       }
       if (r.passed) { setNextIdx((i) => (i + 1) % Math.max(list.length, 1)); afterPass() }
       setPlays((n) => n + 1)
