@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/scorer/:path*",
+      "destination": "https://ananyasridhar108--phonation-scorer-web.modal.run/:path*"
+    }
+  ]
+}

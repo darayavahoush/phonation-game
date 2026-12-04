@@ -21,5 +21,14 @@ export default defineConfig({
     assetsInlineLimit: 0, // emit the audio worklet as a real file (a data: URL is flaky in Safari)
     rollupOptions: { input: { main: here('./index.html'), lab: here('./lab.html'), collect: here('./collect.html') } }, // /lab.html = phoneme experiment page
   },
-  server: { fs: { allow: ['..'] } },
+  server: {
+    fs: { allow: ['..'] },
+    proxy: {
+      '/scorer': {
+        target: 'https://ananyasridhar108--phonation-scorer-web.modal.run',
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/scorer/, ''),
+      },
+    },
+  },
 })
