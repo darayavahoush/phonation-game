@@ -1,4 +1,5 @@
 import { LEVEL_TYPES as T } from './levelSchema.js';
+import { PITCH_GLIDE_STEPS } from './recognition/pitchGlideLevels.js';
 
 /**
  * Starter curriculum. These are illustrative STARTING POINTS for a clinician to
@@ -12,17 +13,16 @@ export const STARTER_LEVELS = [
   { id: 'sv-a-3', type: T.SUSTAINED_VOICING, sound: 'a', targetDurationSec: 3, label: 'Long "aaa"' },
 
   // 2. Single syllables, bilabial first
-  { id: 'cv-ba-3', type: T.CV_SYLLABLE, syllable: 'ba', reps: 3, label: '"ba" three times' },
-  { id: 'cv-ma-3', type: T.CV_SYLLABLE, syllable: 'ma', reps: 3, label: '"ma" three times' },
-  { id: 'cv-pa-3', type: T.CV_SYLLABLE, syllable: 'pa', reps: 3, label: '"pa" three times' },
+  { id: 'cv-ba-3', type: T.CV_SYLLABLE, syllable: 'ba', reps: 3, requireMannerMatch: true, label: '"ba" three times' },
+  { id: 'cv-ma-3', type: T.CV_SYLLABLE, syllable: 'ma', reps: 3, requireMannerMatch: true, label: '"ma" three times' },
+  { id: 'cv-pa-3', type: T.CV_SYLLABLE, syllable: 'pa', reps: 3, requireMannerMatch: true, label: '"pa" three times' },
 
   // 3. Repetition
   { id: 'tr-ba-5', type: T.SYLLABLE_TRAIN, syllable: 'ba', minSyllables: 5, durationSec: 5, label: '"ba ba ba ba ba"' },
   { id: 'tr-ma-5', type: T.SYLLABLE_TRAIN, syllable: 'ma', minSyllables: 5, durationSec: 5, label: '"ma ma ma ma ma"' },
 
   // 4. Pitch and loudness control
-  { id: 'pg-up-4', type: T.PITCH_GLIDE, direction: 'up', minRangeSemitones: 4, label: 'Slide up' },
-  { id: 'pg-down-4', type: T.PITCH_GLIDE, direction: 'down', minRangeSemitones: 4, label: 'Slide down' },
+  ...PITCH_GLIDE_STEPS.map((s) => ({ ...s, type: T.PITCH_GLIDE })),
   { id: 'lr-up-6', type: T.LOUDNESS_RAMP, direction: 'up', minRangeDb: 6, label: 'Grow the sound' },
   { id: 'lr-down-6', type: T.LOUDNESS_RAMP, direction: 'down', minRangeDb: 6, label: 'Shrink the sound' },
 ];

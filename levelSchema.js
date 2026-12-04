@@ -59,7 +59,7 @@ const SPECS = {
       maxDurationSec: (isPos(l.reps) ? l.reps : 3) * 4 + 8,
       minSyllableMs: 60,
       votBoundaryMs: 30, // short-lag (voiced) vs long-lag (voiceless) boundary — experimental
-      requireMannerMatch: false, // manner classification is experimental; off by default
+      requireMannerMatch: false, // opt-in per level (enabled on UI/starter CV levels)
     }),
     check: (l, err) => {
       if (typeof l.syllable !== 'string' || !/^[a-z]{1,6}$/.test(l.syllable)) err.push('syllable must be 1-6 lowercase letters, e.g. "ba"');

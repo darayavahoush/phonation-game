@@ -10,7 +10,29 @@ import Scene from './Scene.jsx'
 import { REALM_STORY, AVATARS, WORLDS, SOUNDS, MODES, QUESTS, CAST, SURPRISES, makeLevel, cleanSound, chapterLevel } from './worlds.js'
 import './studio.css'
 
-const ICON = { sustained_voicing: '🕯️', cv_syllable: '✨', syllable_train: '🥁', pitch_glide: '🎢', loudness_ramp: '📣' }
+const WORLD_IMG = {
+  volcano: '/illustrations/volcano.jpg',
+  sea: '/illustrations/sea.jpg',
+  clouds: '/illustrations/clouds.jpg',
+  forest: '/illustrations/forest.jpg',
+  cave: '/illustrations/cave.jpg',
+}
+const WORLD_KEYS = ['volcano', 'sea', 'clouds', 'forest', 'cave']
+
+const SvgSpeaker = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ verticalAlign: '-2px', marginRight: '4px' }}>
+    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+    <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+    <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+  </svg>
+)
+
+const SvgPlay = () => (
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style={{ verticalAlign: '-2px', marginRight: '4px' }}>
+    <polygon points="6 4 20 12 6 20 6 4" />
+  </svg>
+)
+
 const HOWTO = {
   sustained_voicing: ['Take a big breath.', 'Say the sound and keep it going, like a long train.', 'Fill the ring all the way round!'],
   cv_syllable: ['Take a breath.', 'Say the sound short, then stop and rest.', 'Every pop lights up a dot!'],
@@ -165,6 +187,11 @@ export default function PhonationStudio({ engineFactory, levels = STARTER_LEVELS
           r = await A.current.end()
         }
       } else r = await A.current.end()
+      if (r.recognition?.ok && r.recognition?.consonant?.verdict === 'competitor_dominant') {
+        r.passed = false
+        r.stars = Math.min(r.stars ?? 1, 1)
+        r.mismatchReason = `I heard “${r.recognition.heard}” instead of “${level.syllable}”.`
+      }
       if (r.passed) { setNextIdx((i) => (i + 1) % Math.max(list.length, 1)); afterPass() }
       setPlays((n) => n + 1)
       setResult(r); setStage('result'); onResultRef.current?.(r, level)
@@ -200,8 +227,7 @@ export default function PhonationStudio({ engineFactory, levels = STARTER_LEVELS
 
   return (
     <div className="st-root" data-stage={stage} data-world={worldId} style={{ background: `linear-gradient(180deg, ${world.sky[0]} 0%, ${world.sky[1]} 50%, ${world.sky[2]} 100%)`, '--av0': `rgb(${avatar.glow})`, '--av1': `rgb(${avatar.body})` }}>
-      <div className="st-deco" aria-hidden="true">{world.deco.map((d, i) => <span key={d + i} style={{ left: `${8 + i * 24}%`, animationDelay: `${i * -3.2}s` }}>{d}</span>)}</div>
-      {toast && <div className="st-toast" role="status"><i>{toast.icon}</i>{toast.text}</div>}
+      {toast && <div className="st-toast" role="status">{toast.text}</div>}
       <header className="st-top">
         <h1>Voice Quest</h1>
         {stage !== 'welcome' && (
@@ -224,27 +250,27 @@ export default function PhonationStudio({ engineFactory, levels = STARTER_LEVELS
 
       {stage === 'welcome' && (
         <main className="st-welcome">
-          <div className="st-idle" aria-hidden="true"><Face /><span className="st-hat">{avatar.badge}</span></div>
+          <div className="st-idle" aria-hidden="true"><Face /></div>
           <h2>Hi! I’m {avatar.name}.</h2>
-          <p>Your voice is magic here. Let’s go on quests and meet dragons, unicorns and more! Find a quiet spot first.</p>
+          <p>Pick a level card, say the sound out loud, and watch your companion glow. Find a quiet spot first.</p>
           <p className="st-fine">{set.recog && serverCheck ? "While the sound check is switched on, a short recording of each try is sent to our server to check the sound, and it is not kept. Otherwise your voice is never recorded or sent anywhere." : "Your voice is never recorded or sent anywhere. Only loudness and pitch measurements are used."}</p>
-          <button className="st-btn" onClick={begin} disabled={busy}>{busy ? 'Starting…' : 'Begin the adventure'}</button>
+          <button className="st-btn" onClick={begin} disabled={busy}>{busy ? 'Starting…' : 'Start Playing'}</button>
         </main>
       )}
 
       {stage === 'calibrating' && (
-        <main className="st-welcome"><div className="st-idle" aria-hidden="true"><Face /><span className="st-hat">{avatar.badge}</span></div><h2>Shh. {avatar.name} is listening to the room.</h2><p>Stay quiet for a moment.</p></main>
+        <main className="st-welcome"><div className="st-idle" aria-hidden="true"><Face /></div><h2>Shh. {avatar.name} is listening to the room.</h2><p>Stay quiet for a moment.</p></main>
       )}
 
       {stage === 'howto' && (
         <main className="st-howto">
-          <div className="st-orb" aria-hidden="true"><Face /><span className="st-hat">{outfit || avatar.badge}</span></div>
+          <div className="st-orb" aria-hidden="true"><Face /></div>
           <h2>How to play</h2>
           <ol className="st-big3">
-            {[['🌬️', 'Take a big breath'], ['🗣️', 'Make a sound, like “aaah”'], ['🌟', 'Watch the magic! Louder and longer makes it brighter.']].map(([e, t], i) => <li key={i}><i>{e}</i><b>{i + 1}</b><span>{t}</span></li>)}
+            {['Take a big breath', 'Say the sound shown on the card', 'Watch the magic! Clear, steady sounds earn 3 stars.'].map((t, i) => <li key={i}><b>{i + 1}</b><span>{t}</span></li>)}
           </ol>
-          <p className="st-fine">You can’t get it wrong. Every try makes Lumi happy.</p>
-          <div className="st-actions"><button className="st-btn big" onClick={() => { setSeenHow(true); setStage('menu') }}>Let’s play!</button><button className="st-btn ghost" onClick={() => say('Take a big breath. Make a sound, like aaah. Watch Lumi glow! Louder and longer makes Lumi brighter.')}>🔊 Hear it</button></div>
+          <p className="st-fine">Take your time — every try helps you improve.</p>
+          <div className="st-actions"><button className="st-btn big" onClick={() => { setSeenHow(true); setStage('menu') }}>See Level Cards</button><button className="st-btn ghost" onClick={() => say('Take a big breath. Say the sound shown on the card. Clear, steady sounds earn three stars.')}><SvgSpeaker />Hear it</button></div>
         </main>
       )}
 
@@ -269,31 +295,62 @@ export default function PhonationStudio({ engineFactory, levels = STARTER_LEVELS
 
       {stage === 'menu' && (
         <main className="st-menu">
-          <h2 className="st-menuhead">Where to, {avatar.name}’s friend?</h2>
+          <h2 className="st-menuhead">Pick a level card</h2>
           {processing && <p className="st-notice warn" role="alert">This device is changing the sound (noise, echo or volume processing). The game still works; for clinician-grade readings, a grown-up can try another microphone or browser.</p>}
           {calWarn.includes('unstable_background') && <p className="st-notice warn">We heard sound while measuring the room, so quiet voices may be missed. <button className="st-link" onClick={recalibrate}>Measure the room again</button></p>}
           <nav className="st-tabs" aria-label="Choose what to do">
-            {[['quests', '🗺️ Story quests'], ['sounds', '🎵 Sounds'], ['friends', `${avatar.badge} Friends`]].map(([id, t]) => <button key={id} className={tab === id ? 'on' : ''} aria-pressed={tab === id} onClick={() => setTab(id)}>{t}</button>)}
-            {prizes.length > 0 && <span className="st-prizes" aria-label="Prizes won">{prizes.join(' ')}</span>}
+            {[['quests', 'Level Cards'], ['sounds', 'Custom Sound'], ['friends', 'Companions']].map(([id, t]) => <button key={id} className={tab === id ? 'on' : ''} aria-pressed={tab === id} onClick={() => setTab(id)}>{t}</button>)}
           </nav>
 
-          {tab === 'quests' && prog < QUESTS.length * 5 && <div className="st-continue"><button className="st-btn big" onClick={() => startFromMap(prog)}>{prog ? 'Continue the saga' : 'Begin the saga'} · chapter {prog + 1} of {QUESTS.length * 5}</button></div>}
-          {tab === 'quests' && <WorldMap quests={QUESTS} prog={prog} stars={starsWon} openAll={set.openAll} avatar={avatar} reduced={reduced} onGo={startFromMap} />}
+          {tab === 'quests' && (
+            <section className="st-level-cards" aria-label="Level cards">
+              {list.map((l, idx) => {
+                const wKey = WORLD_KEYS[idx % WORLD_KEYS.length]
+                const target = levelSay(l) || levelTitle(l, idx, list.length)
+                const earned = starsWon[idx] || 0
+                return (
+                  <article key={l.id || idx} className="st-lcard">
+                    <div className="st-lcard-art">
+                      <img src={WORLD_IMG[wKey]} alt="" loading="lazy" />
+                      <span className="st-lcard-pill">{TYPE_LABEL[l.type] || 'Level'}</span>
+                      {earned > 0 && (
+                        <span className="st-lcard-stars" aria-label={`${earned} stars`}>
+                          {'★'.repeat(earned)}
+                        </span>
+                      )}
+                    </div>
+                    <div className="st-lcard-body">
+                      <div className="st-lcard-sound">{target}</div>
+                      <h3>{levelTitle(l, idx, list.length)}</h3>
+                      <p>{levelPrompt(l)}</p>
+                      <button
+                        className="st-btn"
+                        onClick={() => {
+                          setRun(null)
+                          setLabel(levelTitle(l, idx, list.length))
+                          play(l)
+                        }}
+                      >
+                        <SvgPlay />Play
+                      </button>
+                    </div>
+                  </article>
+                )
+              })}
+            </section>
+          )}
 
           {tab === 'sounds' && <section className="st-sounds">
             <h2>Pick a sound, or type your own</h2>
             <div className="st-chipgrid" role="group" aria-label="Sounds">{SOUNDS.map((x) => <button key={x} className={sound === x ? 'on' : ''} aria-pressed={sound === x} onClick={() => setSound(x)}>{x}</button>)}</div>
             <label className="st-own">Or type your own <input value={sound} maxLength={6} onChange={(e) => setSound(cleanSound(e.target.value))} placeholder="e.g. bo" aria-label="Type your own sound" /></label>
-            <div className="st-modes" role="group" aria-label="How to say it">{MODES.map((m) => <button key={m.id} className={mode === m.id ? 'on' : ''} aria-pressed={mode === m.id} onClick={() => setMode(m.id)}><i>{m.icon}</i><b>{m.label}</b><small>{m.hint}</small></button>)}</div>
-            <div className="st-actions"><button className="st-btn big" disabled={!cleanSound(sound)} onClick={startFree}>Play “{cleanSound(sound) || '…'}”</button></div>
-            <button className="st-link" onClick={() => setShowAll((v) => !v)}>{showAll ? 'Hide more games' : 'More games: slides and growing sounds'}</button>
-            {showAll && Object.entries(groups).filter(([t]) => t === 'pitch_glide' || t === 'loudness_ramp').map(([type, ls]) => (
-              <div key={type} className="st-levels">{ls.map((l, i) => { const name = levelTitle(l, i, ls.length); return <button key={l.id ?? name + i} className="st-level" onClick={() => choose(l, name)}><i className="st-ico" aria-hidden="true">{ICON[l.type] ?? '🔆'}</i><strong>{name}</strong><span>{levelPrompt(l)}</span></button> })}</div>))}
+            <div className="st-modes" role="group" aria-label="How to say it">{MODES.map((m) => <button key={m.id} className={mode === m.id ? 'on' : ''} aria-pressed={mode === m.id} onClick={() => setMode(m.id)}><b>{m.label}</b><small>{m.hint}</small></button>)}</div>
+            <div className="st-actions"><button className="st-btn big" disabled={!cleanSound(sound)} onClick={() => { const l = makeLevel(sound, mode); if (l) { setRun(null); setLabel(`“${cleanSound(sound)}”`); play(l) } }}><SvgPlay />Play “{cleanSound(sound) || '…'}”</button></div>
           </section>}
 
           {tab === 'friends' && <div className="st-friends">{AVATARS.map((a) => (
             <button key={a.id} className={avatarId === a.id ? 'on' : ''} aria-pressed={avatarId === a.id} onClick={() => { setAvatarId(a.id); setOutfit(null) }}>
-              <i style={{ background: `radial-gradient(circle at 35% 30%, rgb(${a.glow}), rgb(${a.body}))` }}>{a.badge}</i><strong>{a.name}</strong><span>{a.kind}</span><small>{a.blurb}</small>
+              <i style={{ background: `radial-gradient(circle at 35% 30%, rgb(${a.glow}), rgb(${a.body}))` }}>{a.name[0]}</i><strong>{a.name}</strong><span>{a.kind}</span><small>{a.blurb}</small>
             </button>))}</div>}
 
           <div className="st-menufoot"><button className="st-link" onClick={() => setStage('howto')}>How to play</button><button className="st-link" onClick={recalibrate}>Measure the room again</button></div>
@@ -319,21 +376,22 @@ export default function PhonationStudio({ engineFactory, levels = STARTER_LEVELS
               {levelSay(level) && <div className="st-say" aria-hidden="true">{levelSay(level)}</div>}
               {run ? <p className="st-playstory">{(CAST[run.quest.chapters[run.i].who] || CAST.narr).icon} {run.quest.chapters[run.i].text}</p> : null}
               <h2>{levelPrompt(level)}</h2>
-              <p className="st-coach">{heard ? (goal ? 'Keep going! You’re doing it! 🚂' : 'Nice! I can hear you! 🎉') : 'Take a breath… then say it!'}</p>
-              {nudge && !heard && <p className="st-nudge">Try a little louder, or move closer to the mic 🎤</p>}
+              <p className="st-coach">{heard ? (goal ? 'Keep going! You’re doing it!' : 'Nice! I can hear you!') : 'Take a breath… then say it!'}</p>
+              {nudge && !heard && <p className="st-nudge">Try a little louder, or move closer to the microphone</p>}
               {reps && <div className="st-dots" aria-label={`${Math.min(tally, reps)} of ${reps}`}>{Array.from({ length: reps }, (_, i) => <i key={i} className={i < tally ? 'on' : ''} />)}</div>}
               <button className="st-btn ghost" onClick={finish}>I’m done</button>
             </>}
             {stage === 'result' && result && <>
               {result.passed && <div className="st-confetti" aria-hidden="true">{Array.from({ length: 16 }, (_, i) => <i key={i} style={{ left: `${(i * 6.3 + 3) % 100}%`, animationDelay: `${(i % 6) * 0.25}s`, background: ['#FF9B54', '#FFD08A', '#2FB8A6', '#60A5FA', '#F0604A'][i % 5] }} />)}</div>}
               {(result.passed || result.quality?.reliable !== false) && <div className="st-stars" aria-label={`${result.stars ?? 0} of 3 stars`}>{[0, 1, 2].map((i) => <b key={i} className={i < (result.stars ?? 0) ? 'on' : ''}>★</b>)}</div>}
-              {run && result.passed && (() => { const c = CAST[run.quest.chapters[run.i].who] || CAST.narr; return <div className="st-speak"><i aria-hidden="true">{c.icon}</i><div><b>{c.name}</b><p>{c.cheer[run.i % 2]}</p></div></div> })()}
               <h2>{!result.passed && result.quality?.reliable === false ? 'Hmm, I couldn’t hear that one clearly.' : result.passed ? 'Lovely. You did it.' : 'Good try. Let’s go again.'}</h2>
-              {level.type === 'cv_syllable' && result.metrics?.syllableCount != null && <p className="st-heardn">I heard {result.metrics.syllableCount} of {level.reps} “{level.syllable}”{result.metrics.syllableCount < level.reps ? '. Try saying each one a little louder, with a tiny pause between.' : '.'}</p>}
+              {result.mismatchReason && <p className="st-heardn">{result.mismatchReason}</p>}
+              {!result.mismatchReason && level.type === 'cv_syllable' && !result.passed && result.metrics?.expectedManner && result.metrics.expectedManner !== 'other' && (result.metrics.mannerMatches ?? 0) < level.reps && (
+                <p className="st-heardn">That sounded like a different sound (e.g. voiced “da/ba” vs soft air puff “pa”). Try saying “{level.syllable}” clearly!</p>
+              )}
+              {level.type === 'cv_syllable' && result.metrics?.syllableCount != null && <p className="st-heardn">Heard {result.metrics.syllableCount} of {level.reps} ({result.metrics.mannerMatches ?? 0} matched “{level.syllable}”).</p>}
               {!result.passed && result.quality?.reliable === false && <><p>{adviceFor(result.quality).text}</p><p className="st-why">Why: {adviceFor(result.quality).why}{result.quality.noiseFloorDb != null && ` (room floor ${result.quality.noiseFloorDb} dB, your voice ${result.quality.snrDb ?? '–'} dB above it)`}</p></>}
-              <div className="st-actions">{run && result.passed
-                ? <><button className="st-btn big" onClick={nextChapter}>{run.i + 1 >= run.quest.chapters.length ? 'Finish the quest!' : 'Next chapter'}</button><button className="st-btn ghost" onClick={() => play(level)}>Again</button></>
-                : <><button className="st-btn" onClick={() => play(level)}>Again</button><button className="st-btn ghost" onClick={() => { setRun(null); setShowAll(false); setStage('menu') }}>Back to the map</button></>}</div>
+              <div className="st-actions"><button className="st-btn" onClick={() => play(level)}>Again</button><button className="st-btn ghost" onClick={() => { setRun(null); setShowAll(false); setStage('menu') }}>Back to cards</button></div>
             </>}
           </div>
           {stage === 'result' && result && set.clinician && <Clinician result={result} level={level} recognition={recognition} onExport={exportJson} />}

@@ -34,7 +34,7 @@ export function makeLevel(sound, mode = 'pop', extra = {}) {
   const base = { id: `fun-${mode}-${s}`, label: `“${s}”`, ...extra }
   const spec = mode === 'train' ? { ...base, type: 'syllable_train', syllable: s, minSyllables: 5, durationSec: 5 }
     : mode === 'hold' ? { ...base, type: 'sustained_voicing', sound: s[0], syllable: s, targetDurationSec: 2 }
-    : { ...base, type: 'cv_syllable', syllable: s, reps: 3 }
+    : { ...base, type: 'cv_syllable', syllable: s, reps: 3, requireMannerMatch: true }
   const v = validateLevel(spec)
   return v.ok ? { ...v.level, syllable: s } : null
 }
