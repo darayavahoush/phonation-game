@@ -32,7 +32,7 @@ export const levelPrompt = (l) => {
   const s = levelTarget(l) ? `“${levelTarget(l)}”` : 'a sound' // never "say your voice"
   return {
     sustained_voicing: `Say ${s} and keep it going.`,
-    cv_syllable: `Say ${s} quickly, then rest.${l.reps ? ` Do it ${l.reps} times.` : ''}`,
+    cv_syllable: l.reps === 1 ? `Say ${s} once, clearly.` : `Say ${s} quickly, then rest.${l.reps ? ` Do it ${l.reps} times.` : ''}`,
     syllable_train: `Say ${s} again and again, steady and even.`,
     pitch_glide: 'Slide your voice up, or down, like a slide at the park.',
     loudness_ramp: 'Start quiet. Get louder, slowly.',

@@ -127,8 +127,10 @@ export const QUESTS = [
 
 const SURPRISE_SOUNDS = ['ba', 'ma', 'pa', 'da', 'ta', 'ka']
 export function chapterLevel(ch, twisted, quest, i) {
+  const qi = QUESTS.indexOf(quest)
+  const reps = qi === 0 && i === 0 ? 1 : qi <= 1 ? 2 : 3
   const base = ch.glide ? GLIDE(ch.glide) : ch.ramp ? RAMP(ch.ramp)
-    : makeLevel(twisted && ch.mode !== 'hold' ? SURPRISE_SOUNDS[(i * 3 + quest.id.length) % SURPRISE_SOUNDS.length] : ch.sound, ch.mode)
+    : makeLevel(twisted && ch.mode !== 'hold' ? SURPRISE_SOUNDS[(i * 3 + quest.id.length) % SURPRISE_SOUNDS.length] : ch.sound, ch.mode, ch.mode === 'pop' ? { reps } : {})
   return base ? { ...base, id: `${quest.id}-${i}${twisted ? '-t' : ''}` } : null
 }
 

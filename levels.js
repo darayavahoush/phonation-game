@@ -12,10 +12,10 @@ export const STARTER_LEVELS = [
   { id: 'sv-m-2', type: T.SUSTAINED_VOICING, sound: 'm', targetDurationSec: 2, label: 'Hum "mmm"' },
   { id: 'sv-a-3', type: T.SUSTAINED_VOICING, sound: 'a', targetDurationSec: 3, label: 'Long "aaa"' },
 
-  // 2. Single syllables, bilabial first
-  { id: 'cv-ba-3', type: T.CV_SYLLABLE, syllable: 'ba', reps: 3, requireMannerMatch: true, label: '"ba" three times' },
-  { id: 'cv-ma-3', type: T.CV_SYLLABLE, syllable: 'ma', reps: 3, requireMannerMatch: true, label: '"ma" three times' },
-  { id: 'cv-pa-3', type: T.CV_SYLLABLE, syllable: 'pa', reps: 3, votBoundaryMs: 16, requireMannerMatch: true, label: '"pa" three times' },
+  // 2. Single syllables, bilabial first (start with 1 rep, ramp up)
+  { id: 'cv-ba-3', type: T.CV_SYLLABLE, syllable: 'ba', reps: 1, requireMannerMatch: true, label: '"ba" once' },
+  { id: 'cv-ma-3', type: T.CV_SYLLABLE, syllable: 'ma', reps: 2, requireMannerMatch: true, label: '"ma" two times' },
+  { id: 'cv-pa-3', type: T.CV_SYLLABLE, syllable: 'pa', reps: 1, votBoundaryMs: 16, requireMannerMatch: true, label: '"pa" once' },
 
   // 3. Repetition
   { id: 'tr-ba-5', type: T.SYLLABLE_TRAIN, syllable: 'ba', minSyllables: 5, durationSec: 5, label: '"ba ba ba ba ba"' },

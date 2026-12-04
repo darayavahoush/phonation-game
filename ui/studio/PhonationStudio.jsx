@@ -325,7 +325,7 @@ export default function PhonationStudio({ engineFactory, levels = STARTER_LEVELS
       } else if (
         r.recognition?.ok &&
         level?.type === 'cv_syllable' &&
-        (r.metrics?.syllableCount ?? 0) >= level.reps &&
+        (r.metrics?.syllableCount ?? 0) >= Math.max(1, (level.reps || 1) - 1) &&
         r.recognition?.consonant &&
         r.recognition.consonant.targetPeak >= r.recognition.consonant.competitorPeak - 0.02
       ) {
