@@ -83,7 +83,66 @@ const KID_ADVICE = [
 ]
 const WHY = { clipping: 'Microphone is too loud (clipping)', low_snr: 'Voice is weak compared with room noise', high_noise: 'Room is noisy', no_voicing: 'No voicing detected', not_calibrated: 'Room noise was not measured', capture_processing: 'Device applied noise, echo or gain processing' }
 const adviceFor = (q) => { const f = q?.flags || []; const hit = KID_ADVICE.find(([k]) => f.includes(k)); return hit ? { text: hit[1], why: f.map((k) => WHY[k] ?? k).join(' · ') } : { text: 'Try somewhere quiet, or say it a little louder.', why: f.length ? f.join(' · ') : 'The capture was marked unreliable' } }
-const say = (t) => { try { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(t)) } catch { /* no speech on this device */ } }
+const DEMO_KEYS = new Set([
+  'howto', 'sv-a-1', 'sv-m-2', 'sv-a-3', 'cv-ba-3', 'cv-ma-3', 'cv-pa-3',
+  'cv-da-3', 'cv-ta-3', 'cv-ka-3', 'tr-ba-5', 'tr-ma-5', 'lr-up-6', 'lr-down-6', 'pg-up', 'pg-down',
+])
+
+function demoUrlFor(levelOrKey) {
+  if (typeof levelOrKey === 'string' && DEMO_KEYS.has(levelOrKey)) return `/audio/demos/${levelOrKey}.mp3`
+  if (!levelOrKey || typeof levelOrKey !== 'object') return null
+  if (DEMO_KEYS.has(levelOrKey.id)) return `/audio/demos/${levelOrKey.id}.mp3`
+  if (levelOrKey.type === 'pitch_glide') return `/audio/demos/pg-${levelOrKey.direction === 'down' ? 'down' : 'up'}.mp3`
+  if (levelOrKey.type === 'loudness_ramp') return `/audio/demos/lr-${levelOrKey.direction === 'down' ? 'down' : 'up'}-6.mp3`
+  if (levelOrKey.type === 'cv_syllable' && levelOrKey.syllable) {
+    const k = `cv-${levelOrKey.syllable}-3`
+    if (DEMO_KEYS.has(k)) return `/audio/demos/${k}.mp3`
+  }
+  if (levelOrKey.type === 'syllable_train' && levelOrKey.syllable) {
+    const k = `tr-${levelOrKey.syllable}-5`
+    if (DEMO_KEYS.has(k)) return `/audio/demos/${k}.mp3`
+  }
+  if (levelOrKey.type === 'sustained_voicing' && levelOrKey.sound) {
+    const k = levelOrKey.sound === 'm' ? 'sv-m-2' : 'sv-a-1'
+    return `/audio/demos/${k}.mp3`
+  }
+  return null
+}
+
+let activeAudio = null
+function stopAudio() {
+  if (activeAudio) {
+    try { activeAudio.pause(); activeAudio.currentTime = 0 } catch {}
+    activeAudio = null
+  }
+  try { speechSynthesis.cancel() } catch {}
+}
+
+function playClip(url, onEnded) {
+  stopAudio()
+  if (!url) { onEnded?.(); return }
+  const a = new Audio(url)
+  activeAudio = a
+  a.onended = () => { if (activeAudio === a) activeAudio = null; onEnded?.() }
+  a.onerror = () => { if (activeAudio === a) activeAudio = null; onEnded?.() }
+  a.play().catch(() => { if (activeAudio === a) activeAudio = null; onEnded?.() })
+}
+
+const say = (t, key = null, onEnded = null) => {
+  const url = demoUrlFor(key)
+  if (url) { playClip(url, onEnded); return }
+  try {
+    stopAudio()
+    const u = new SpeechSynthesisUtterance(t)
+    u.lang = 'en-IN'
+    const voices = speechSynthesis.getVoices?.() || []
+    const inVoice = voices.find((v) => /en[-_]IN/i.test(v.lang))
+    if (inVoice) u.voice = inVoice
+    u.onend = () => onEnded?.()
+    u.onerror = () => onEnded?.()
+    speechSynthesis.speak(u)
+  } catch { onEnded?.() }
+}
 const GAIN = { soft: 0.6, normal: 1, strong: 1.5 }
 const MAX_TRIAL_MS = 30000
 const demo = () => new URLSearchParams(location.search).has('demo')
@@ -180,7 +239,7 @@ export default function PhonationStudio({ engineFactory, levels = STARTER_LEVELS
     if (!l) return
     setRun({ quest: q, i: c, twisted: !!ch.twist })
     setLabel(`Chapter ${k + 1} of ${QUESTS.length * 5}`)
-    play(l)
+    startWithDemo(l)
   }
   const startFree = () => { const l = makeLevel(sound, mode); if (l) choose(l, `“${cleanSound(sound)}”`) }
   const afterPass = () => { // surprise gift on about every other pass
@@ -201,11 +260,24 @@ export default function PhonationStudio({ engineFactory, levels = STARTER_LEVELS
   }, [count]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const play = useCallback((l) => {
+    stopAudio()
     setLevel(l); setResult(null); setHeard(false); setTally(0); setNotice(null); setNudge(false)
     trial.current = { t0: performance.now(), last: performance.now(), heard: false, nudged: false }
     A.current.begin(l, { captureAudio: set.recog || l.type === 'sustained_voicing' })
     setStage('play')
   }, [set.recog])
+
+  const startWithDemo = useCallback((l) => {
+    setLevel(l); setResult(null); setNotice(null)
+    setStage('demo')
+    const prompt = levelPrompt(l)
+    say(prompt, l, () => {
+      setStage((cur) => {
+        if (cur === 'demo') setTimeout(() => play(l), 150)
+        return cur
+      })
+    })
+  }, [play])
 
   const finish = useCallback(async () => {
     if (trial.current.done) return
@@ -248,6 +320,7 @@ export default function PhonationStudio({ engineFactory, levels = STARTER_LEVELS
       if (r.passed) { setNextIdx((i) => (i + 1) % Math.max(list.length, 1)); afterPass() }
       setPlays((n) => n + 1)
       setResult(r); setStage('result'); onResultRef.current?.(r, level)
+      playClip(r.passed ? '/audio/pg/yay.mp3' : '/audio/pg/again.mp3')
     } catch (e) {
       setNotice({ kind: 'warn', text: `That try could not be scored: ${e?.message ?? e}` }); setStage('menu')
     }
@@ -323,7 +396,7 @@ export default function PhonationStudio({ engineFactory, levels = STARTER_LEVELS
             {['Take a big breath', 'Say the sound shown on the card', 'Watch the magic! Clear, steady sounds earn 3 stars.'].map((t, i) => <li key={i}><b>{i + 1}</b><span>{t}</span></li>)}
           </ol>
           <p className="st-fine">Take your time — every try helps you improve.</p>
-          <div className="st-actions"><button className="st-btn big" onClick={() => { setSeenHow(true); setStage('menu') }}>See Level Cards</button><button className="st-btn ghost" onClick={() => say('Take a big breath. Say the sound shown on the card. Clear, steady sounds earn three stars.')}><SvgSpeaker />Hear it</button></div>
+          <div className="st-actions"><button className="st-btn big" onClick={() => { stopAudio(); setSeenHow(true); setStage('menu') }}>See Level Cards</button><button className="st-btn ghost" onClick={() => say('Take a big breath. Say the sound shown on the card. Clear, steady sounds earn three stars.', 'howto')}><SvgSpeaker />Hear it</button></div>
         </main>
       )}
 
@@ -385,7 +458,7 @@ export default function PhonationStudio({ engineFactory, levels = STARTER_LEVELS
                         onClick={() => {
                           setRun(null)
                           setLabel(levelTitle(l, idx, list.length))
-                          play(l)
+                          startWithDemo(l)
                         }}
                       >
                         <SvgPlay />Play
@@ -402,7 +475,7 @@ export default function PhonationStudio({ engineFactory, levels = STARTER_LEVELS
             <div className="st-chipgrid" role="group" aria-label="Sounds">{SOUNDS.map((x) => <button key={x} className={sound === x ? 'on' : ''} aria-pressed={sound === x} onClick={() => setSound(x)}>{x}</button>)}</div>
             <label className="st-own">Or type your own <input value={sound} maxLength={6} onChange={(e) => setSound(cleanSound(e.target.value))} placeholder="e.g. bo" aria-label="Type your own sound" /></label>
             <div className="st-modes" role="group" aria-label="How to say it">{MODES.map((m) => <button key={m.id} className={mode === m.id ? 'on' : ''} aria-pressed={mode === m.id} onClick={() => setMode(m.id)}><b>{m.label}</b><small>{m.hint}</small></button>)}</div>
-            <div className="st-actions"><button className="st-btn big" disabled={!cleanSound(sound)} onClick={() => { const l = makeLevel(sound, mode); if (l) { setRun(null); setLabel(`“${cleanSound(sound)}”`); play(l) } }}><SvgPlay />Play “{cleanSound(sound) || '…'}”</button></div>
+            <div className="st-actions"><button className="st-btn big" disabled={!cleanSound(sound)} onClick={() => { const l = makeLevel(sound, mode); if (l) { setRun(null); setLabel(`“${cleanSound(sound)}”`); startWithDemo(l) } }}><SvgPlay />Play “{cleanSound(sound) || '…'}”</button></div>
           </section>}
 
           {tab === 'friends' && <div className="st-friends">{AVATARS.map((a) => (
@@ -425,6 +498,23 @@ export default function PhonationStudio({ engineFactory, levels = STARTER_LEVELS
         </main>
       )}
 
+      {stage === 'demo' && level && (
+        <main className="st-ready">
+          <div className="st-orb" aria-hidden="true"><Face /></div>
+          <div className="st-readycard">
+            {levelSay(level) && <div className="st-say" aria-hidden="true">{levelSay(level)}</div>}
+            <h2>{label || levelTitle(level)}</h2>
+            <p className="st-lead">{levelPrompt(level)}</p>
+            <p className="st-coach">Listening to demo… Get ready to repeat!</p>
+            <div className="st-actions">
+              <button className="st-btn big" onClick={() => play(level)}>Start Mic Now</button>
+              <button className="st-btn ghost" onClick={() => say(levelPrompt(level), level)}><SvgSpeaker />Hear Demo Again</button>
+              <button className="st-link" onClick={() => { stopAudio(); setRun(null); setStage('menu') }}>Back</button>
+            </div>
+          </div>
+        </main>
+      )}
+
       {(stage === 'play' || stage === 'result') && level && (
         <main className="st-play">
           <VoiceStage read={A.current.read} active={stage === 'play'} goalMs={goal} glide={level.type === 'pitch_glide'} targetLabel={levelSay(level)} levelType={level.type} gain={GAIN[set.gain]} reduced={reduced} onOnset={() => setTally((n) => n + 1)} avatar={avatar} world={world} outfit={outfit} />
@@ -436,7 +526,10 @@ export default function PhonationStudio({ engineFactory, levels = STARTER_LEVELS
               <p className="st-coach">{heard ? (goal ? 'Keep going! You’re doing it!' : 'Nice! I can hear you!') : 'Take a breath… then say it!'}</p>
               {nudge && !heard && <p className="st-nudge">Try a little louder, or move closer to the microphone</p>}
               {reps && <div className="st-dots" aria-label={`${Math.min(tally, reps)} of ${reps}`}>{Array.from({ length: reps }, (_, i) => <i key={i} className={i < tally ? 'on' : ''} />)}</div>}
-              <button className="st-btn ghost" onClick={finish}>I’m done</button>
+              <div className="st-actions">
+                <button className="st-btn ghost" onClick={() => say(levelPrompt(level), level)}><SvgSpeaker />Hear Demo</button>
+                <button className="st-btn ghost" onClick={finish}>I’m done</button>
+              </div>
             </>}
             {stage === 'result' && result && <>
               {result.passed && <div className="st-confetti" aria-hidden="true">{Array.from({ length: 16 }, (_, i) => <i key={i} style={{ left: `${(i * 6.3 + 3) % 100}%`, animationDelay: `${(i % 6) * 0.25}s`, background: ['#FF9B54', '#FFD08A', '#2FB8A6', '#60A5FA', '#F0604A'][i % 5] }} />)}</div>}
