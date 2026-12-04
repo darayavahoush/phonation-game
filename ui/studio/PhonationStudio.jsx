@@ -441,7 +441,7 @@ export default function PhonationStudio({ engineFactory, levels = STARTER_LEVELS
               {!result.mismatchReason && level.type === 'cv_syllable' && !result.passed && result.metrics?.expectedManner && result.metrics.expectedManner !== 'other' && (result.metrics.mannerMatches ?? 0) < level.reps && (
                 <p className="st-heardn">That sounded like a different sound (e.g. voiced “da/ba” vs soft air puff “pa”). Try saying “{level.syllable}” clearly!</p>
               )}
-              {level.type === 'cv_syllable' && result.metrics?.syllableCount != null && <p className="st-heardn">Heard {result.metrics.syllableCount} of {level.reps} ({result.metrics.mannerMatches ?? 0} matched “{level.syllable}”).</p>}
+              {level.type === 'cv_syllable' && result.metrics?.syllableCount != null && <p className="st-heardn">Heard {result.metrics.syllableCount} of {level.reps} “{level.syllable}”.</p>}
               {!result.passed && result.quality?.reliable === false && <><p>{adviceFor(result.quality).text}</p><p className="st-why">Why: {adviceFor(result.quality).why}{result.quality.noiseFloorDb != null && ` (room floor ${result.quality.noiseFloorDb} dB, your voice ${result.quality.snrDb ?? '–'} dB above it)`}</p></>}
               <div className="st-actions"><button className="st-btn" onClick={() => play(level)}>Again</button><button className="st-btn ghost" onClick={() => { setRun(null); setShowAll(false); setStage('menu') }}>Back to cards</button></div>
             </>}

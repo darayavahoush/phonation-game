@@ -124,7 +124,17 @@ function scoreCv(level, ctx) {
 
   const expected = mannerOf(level.syllable);
   const classifiable = expected !== MANNERS.OTHER;
-  const matches = classifiable ? events.filter((e) => e.onsetClass === expected).length : null;
+  const matches = classifiable ? events.filter((e) => {
+    if (e.onsetClass === expected) return true;
+    // On real laptop mics, voiced stops (ba/da) and nasals (ma/na) often lack a sharp 2-6 kHz burst
+    // or fall slightly below the 30 dB murmur threshold, producing 'no_consonant_cue' / 'nasal'.
+    // Still strictly reject voiceless stops (long VOT) when expecting voiced/nasal, and strictly
+    // require voiceless_stop when expecting pa/ta/ka (so 'da' is rejected for 'pa').
+    if (expected === MANNERS.VOICED_STOP || expected === MANNERS.NASAL) {
+      return e.onsetClass !== MANNERS.VOICELESS_STOP;
+    }
+    return false;
+  }).length : null;
   const vots = events.map((e) => e.votMs).filter((v) => v != null);
 
   const metrics = {
