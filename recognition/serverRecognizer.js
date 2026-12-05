@@ -28,10 +28,11 @@ function splitSyllable(s) {
 }
 
 export class ServerRecognizer {
-  constructor({ baseUrl = import.meta.env.VITE_SCORER_URL, timeoutMs = 25000 } = {}) {
+  constructor({ baseUrl = import.meta.env.VITE_SCORER_URL, timeoutMs = 25000, contribute = false } = {}) {
     if (!baseUrl) throw new Error('ServerRecognizer: set VITE_SCORER_URL');
     this.base = baseUrl.replace(/\/$/, '');
     this.timeoutMs = timeoutMs;
+    this.contribute = contribute;
     this.name = 'modal-wav2vec2-ft';
     this._ready = null;
   }
@@ -54,6 +55,7 @@ export class ServerRecognizer {
     if (syl) fd.append('target', syl[0] + syl[1]);
     const reps = Math.max(1, result?.metrics?.syllableCount || level?.reps || 1);
     fd.append('reps', String(reps));
+    if (this.contribute) fd.append('consent', '1');
     const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), this.timeoutMs);
     let r;
     try { r = await fetch(`${this.base}/score`, { method: 'POST', body: fd, signal: ctl.signal }); }

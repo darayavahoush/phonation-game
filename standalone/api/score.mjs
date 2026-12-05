@@ -71,6 +71,7 @@ export default async function handler(req, res) {
   let wav = raw;
   let target = String(req.query?.target || 'pa');
   let reps = Number(req.query?.reps || 1);
+  let consent = String(req.query?.consent || '');
 
   const ct = req.headers['content-type'] || '';
   if (ct.includes('multipart/form-data')) {
@@ -78,6 +79,7 @@ export default async function handler(req, res) {
     if (parts?.file) wav = parts.file;
     if (parts?.target) target = parts.target;
     if (parts?.reps) reps = Number(parts.reps) || 1;
+    if (parts?.consent) consent = String(parts.consent);
   }
 
   if (!wav || wav.length < 44) {
@@ -175,6 +177,40 @@ export default async function handler(req, res) {
   const topCons = ranked[0][0];
   const pCons = ranked[0][1];
 
+  // Optional consented teacher-labeled sample storage for batch fine-tuning (no PII/user IDs)
+  let savedForRetrain = false;
+  const sasUrl = process.env.AZURE_RETRAIN_SAS_URL;
+  const highConfidenceMatch = !badComp && meanAcc >= 45;
+  const highConfidenceSub = !!badComp && worstAcc <= 26;
+  if (consent === '1' && sasUrl && (highConfidenceMatch || highConfidenceSub)) {
+    try {
+      const [baseBlobUrl, sasToken] = sasUrl.split('?');
+      const teacherConsonant = badComp || tc;
+      const teacherLabel = `${teacherConsonant}${tv}`;
+      const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      const wavUrl = `${baseBlobUrl}/${teacherLabel}/${stamp}.wav?${sasToken}`;
+      const metaUrl = `${baseBlobUrl}/${teacherLabel}/${stamp}.json?${sasToken}`;
+      const meta = JSON.stringify({
+        target: tg,
+        teacherLabel,
+        consonant: teacherConsonant,
+        vowel: tv,
+        confidence: highConfidenceMatch ? 'match' : 'substitution',
+        azureMeanAcc: Math.round(meanAcc),
+        azureWorstAcc: Math.round(worstAcc),
+        wordsCount: words.length,
+        ts: new Date().toISOString(),
+      });
+      const [wRes, mRes] = await Promise.all([
+        fetch(wavUrl, { method: 'PUT', headers: { 'x-ms-blob-type': 'BlockBlob', 'Content-Type': 'audio/wav' }, body: wav }),
+        fetch(metaUrl, { method: 'PUT', headers: { 'x-ms-blob-type': 'BlockBlob', 'Content-Type': 'application/json' }, body: meta }),
+      ]);
+      savedForRetrain = wRes.ok && mRes.ok;
+    } catch {
+      savedForRetrain = false;
+    }
+  }
+
   return res.status(200).json({
     consonant: { top: topCons, p: pCons, ranked },
     vowel: { top: tv, p: 0.9, ranked: [[tv, 0.9], ['a', 0.05]] },
@@ -190,5 +226,6 @@ export default async function handler(req, res) {
     ms: Date.now() - t0,
     azure_mean_acc: Math.round(meanAcc),
     azure_worst_acc: Math.round(worstAcc),
+    savedForRetrain,
   });
 }

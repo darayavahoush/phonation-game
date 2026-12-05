@@ -186,7 +186,7 @@ export default function PhonationStudio({ engineFactory, levels = STARTER_LEVELS
   const avatar = AVATARS.find((a) => a.id === avatarId) || AVATARS[0]
   const worldId = run ? run.quest.world : Object.keys(WORLDS)[plays % Object.keys(WORLDS).length]
   const world = WORLDS[worldId]
-  const [set, setSet] = useState({ gain: 'normal', clinician: false, recog: !!serverCheck, denoise: false, openAll: false })
+  const [set, setSet] = useState({ gain: 'normal', clinician: false, recog: !!serverCheck, denoise: false, openAll: false, contribute: false })
   const reduced = useMemo(() => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches, [])
 
   useEffect(() => { window.scrollTo?.(0, 0) }, [stage]) // new screen starts at the top (phones keep the menu's scroll otherwise)
@@ -305,6 +305,7 @@ export default function PhonationStudio({ engineFactory, levels = STARTER_LEVELS
         try {
           if (!recog.current) { recog.current = await recognizerFactory() }
           let rec = recog.current
+          if (rec && 'contribute' in rec) rec.contribute = !!set.contribute
           if (set.denoise && denoiser) { const { withDenoise } = await denoiser(); rec = withDenoise(rec) }
           r = await A.current.end(rec)
         } catch {
@@ -400,6 +401,7 @@ export default function PhonationStudio({ engineFactory, levels = STARTER_LEVELS
               <label><input type="checkbox" checked={set.clinician} onChange={(e) => setSet({ ...set, clinician: e.target.checked })} />Clinician view <small>(display only, not access-controlled)</small></label>
               <label><input type="checkbox" checked={set.recog} onChange={(e) => setSet({ ...set, recog: e.target.checked })} />{serverCheck ? <>Server sound check <small>(experimental; a short recording is sent to our server, scored, and not kept)</small></> : <>On-device sound check <small>(experimental; a short clip is held in memory until the try is scored)</small></>}</label>
               {denoiser && <label className={set.recog ? '' : 'off'}><input type="checkbox" disabled={!set.recog} checked={set.denoise} onChange={(e) => setSet({ ...set, denoise: e.target.checked })} />Reduce room noise for the sound check only <small>(your loudness and pitch results always use the original sound)</small></label>}
+              {serverCheck && <label className={set.recog ? '' : 'off'}><input type="checkbox" disabled={!set.recog} checked={set.contribute} onChange={(e) => setSet({ ...set, contribute: e.target.checked })} />Help improve Indian voice scoring <small>(saves anonymous 2 s clips + labels for retraining; no names or IDs)</small></label>}
             </div>
           </details>
         )}
@@ -513,7 +515,7 @@ export default function PhonationStudio({ engineFactory, levels = STARTER_LEVELS
 
           {tab === 'friends' && <div className="st-friends">{AVATARS.map((a) => (
             <button key={a.id} className={avatarId === a.id ? 'on' : ''} aria-pressed={avatarId === a.id} onClick={() => { setAvatarId(a.id); setOutfit(null) }}>
-              <i style={{ background: `radial-gradient(circle at 35% 30%, rgb(${a.glow}), rgb(${a.body}))` }}>{a.name[0]}</i><strong>{a.name}</strong><span>{a.kind}</span><small>{a.blurb}</small>
+              <div className="st-friend-art"><img src={`/companions/${a.id}.jpg`} alt={a.name} loading="lazy" /></div><strong>{a.name}</strong><span>{a.kind}</span><small>{a.blurb}</small>
             </button>))}</div>}
 
           <div className="st-menufoot"><button className="st-link" onClick={() => setStage('howto')}>How to play</button><button className="st-link" onClick={recalibrate}>Measure the room again</button></div>
