@@ -46,7 +46,9 @@ export class ServerRecognizer {
     const base = { kind: 'phoneme', recognizer: this.name, modelId: this.name };
     const audioSec = audio.length / sampleRate;
     if (audioSec < 0.15) return { ...base, ok: false, reason: 'too_short', audioSec };
+    if (level?.type === 'sustained_voicing') return { ...base, ok: false, reason: 'sustained_voicing', audioSec };
     const syl = level && level.syllable ? splitSyllable(level.syllable) : null;
+    if (!syl || !syl[1]) return { ...base, ok: false, reason: 'no_cv_target', audioSec };
     const fd = new FormData();
     fd.append('file', wavBlobFrom(audio, sampleRate), 'clip.wav');
     if (syl) fd.append('target', syl[0] + syl[1]);

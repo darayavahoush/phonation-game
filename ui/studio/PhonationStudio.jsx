@@ -290,16 +290,7 @@ export default function PhonationStudio({ engineFactory, levels = STARTER_LEVELS
     setChecking(true)
     try {
       let r
-      if (set.recog) {
-        try {
-          if (!recog.current) { recog.current = await recognizerFactory() }
-          let rec = recog.current
-          if (set.denoise && denoiser) { const { withDenoise } = await denoiser(); rec = withDenoise(rec) }
-          r = await A.current.end(rec)
-        } catch {
-          r = await A.current.end()
-        }
-      } else if (level?.type === 'sustained_voicing') {
+      if (level?.type === 'sustained_voicing') {
         const out = A.current.endWithAudio()
         r = out.result
         if (r.passed && out.audio) {
@@ -309,6 +300,15 @@ export default function PhonationStudio({ engineFactory, levels = STARTER_LEVELS
             r.stars = Math.min(r.stars ?? 1, 1)
             r.mismatchReason = vchk.reason
           }
+        }
+      } else if (set.recog) {
+        try {
+          if (!recog.current) { recog.current = await recognizerFactory() }
+          let rec = recog.current
+          if (set.denoise && denoiser) { const { withDenoise } = await denoiser(); rec = withDenoise(rec) }
+          r = await A.current.end(rec)
+        } catch {
+          r = await A.current.end()
         }
       } else r = await A.current.end()
       if (
