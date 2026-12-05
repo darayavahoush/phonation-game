@@ -577,9 +577,26 @@ export default function PhonationStudio({ engineFactory, levels = STARTER_LEVELS
               {!result.mismatchReason && level.type === 'syllable_train' && !result.passed && result.metrics?.mannerOk === false && (
                 <p className="st-heardn">That sounded like a different consonant (e.g. “pa” instead of “{level.syllable}”). Try saying “{level.syllable}” clearly!</p>
               )}
-              {level.type === 'cv_syllable' && result.metrics?.syllableCount != null && <p className="st-heardn">Heard {result.metrics.syllableCount} of {level.reps} “{level.syllable}”.</p>}
-              {!result.passed && result.quality?.reliable === false && <><p>{adviceFor(result.quality).text}</p><p className="st-why">Why: {adviceFor(result.quality).why}{result.quality.noiseFloorDb != null && ` (room floor ${result.quality.noiseFloorDb} dB, your voice ${result.quality.snrDb ?? '–'} dB above it)`}</p></>}
-              <div className="st-actions"><button className="st-btn" onClick={() => play(level)}>Again</button><button className="st-btn ghost" onClick={() => { setRun(null); setShowAll(false); setStage('menu') }}>Back to cards</button></div>
+              {level.type === 'cv_syllable' && result.metrics?.syllableCount != null && <p className="st-heardn">{level.reps === 1 ? `Heard “${level.syllable}” (${result.metrics.syllableCount}×).` : `Heard ${result.metrics.syllableCount} of ${level.reps} “${level.syllable}”.`}</p>}
+              {!result.passed && !result.mismatchReason && result.quality?.reliable === false && <><p>{adviceFor(result.quality).text}</p><p className="st-why">Why: {adviceFor(result.quality).why}{result.quality.noiseFloorDb != null && ` (room floor ${result.quality.noiseFloorDb} dB, your voice ${result.quality.snrDb ?? '–'} dB above it)`}</p></>}
+              {(() => {
+                const curIdx = list.findIndex((x) => x === level || (x.id && x.id === level?.id))
+                const hasNextCard = !run && curIdx >= 0 && curIdx + 1 < list.length
+                const canNext = result.passed && (!!run || hasNextCard)
+                const goNext = () => {
+                  if (run) { nextChapter(); return }
+                  const nl = list[curIdx + 1]
+                  setLabel(levelTitle(nl, curIdx + 1, list.length))
+                  startWithDemo(nl)
+                }
+                return (
+                  <div className="st-actions">
+                    {canNext && <button className="st-btn big" onClick={goNext}>Next level →</button>}
+                    <button className={canNext ? 'st-btn ghost' : 'st-btn'} onClick={() => play(level)}>Again</button>
+                    <button className="st-btn ghost" onClick={() => { setRun(null); setShowAll(false); setStage('menu') }}>Back to cards</button>
+                  </div>
+                )
+              })()}
             </>}
           </div>
           {stage === 'result' && result && set.clinician && <Clinician result={result} level={level} recognition={recognition} onExport={exportJson} />}
