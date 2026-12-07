@@ -84,20 +84,24 @@ const KID_ADVICE = [
 const WHY = { clipping: 'Microphone is too loud (clipping)', low_snr: 'Voice is weak compared with room noise', high_noise: 'Room is noisy', no_voicing: 'No voicing detected', not_calibrated: 'Room noise was not measured', capture_processing: 'Device applied noise, echo or gain processing' }
 const adviceFor = (q) => { const f = q?.flags || []; const hit = KID_ADVICE.find(([k]) => f.includes(k)); return hit ? { text: hit[1], why: f.map((k) => WHY[k] ?? k).join(' · ') } : { text: 'Try somewhere quiet, or say it a little louder.', why: f.length ? f.join(' · ') : 'The capture was marked unreliable' } }
 const DEMO_KEYS = new Set([
-  'howto', 'sv-a-1', 'sv-m-2', 'sv-a-3', 'cv-ba-3', 'cv-ma-3', 'cv-pa-3',
-  'cv-da-3', 'cv-ta-3', 'cv-ka-3', 'tr-ba-5', 'tr-ma-5', 'lr-up-6', 'lr-down-6', 'pg-up', 'pg-down',
+  'howto', 'sv-a-1', 'sv-m-2', 'sv-a-3',
+  'cv-pa-1', 'cv-pa-2', 'cv-ba-1', 'cv-ma-2',
+  'cv-ba-3', 'cv-ma-3', 'cv-pa-3', 'cv-da-3', 'cv-ta-3', 'cv-ka-3',
+  'tr-ba-5', 'tr-ma-5', 'lr-up-6', 'lr-down-6', 'pg-up', 'pg-down',
 ])
 
 function demoUrlFor(levelOrKey) {
   if (typeof levelOrKey === 'string' && DEMO_KEYS.has(levelOrKey)) return `/audio/demos/${levelOrKey}.mp3`
   if (!levelOrKey || typeof levelOrKey !== 'object') return null
+  if (levelOrKey.type === 'cv_syllable' && levelOrKey.syllable) {
+    const exact = `cv-${levelOrKey.syllable}-${levelOrKey.reps || 1}`
+    if (DEMO_KEYS.has(exact)) return `/audio/demos/${exact}.mp3`
+    const fb = `cv-${levelOrKey.syllable}-3`
+    if (DEMO_KEYS.has(fb)) return `/audio/demos/${fb}.mp3`
+  }
   if (DEMO_KEYS.has(levelOrKey.id)) return `/audio/demos/${levelOrKey.id}.mp3`
   if (levelOrKey.type === 'pitch_glide') return `/audio/demos/pg-${levelOrKey.direction === 'down' ? 'down' : 'up'}.mp3`
   if (levelOrKey.type === 'loudness_ramp') return `/audio/demos/lr-${levelOrKey.direction === 'down' ? 'down' : 'up'}-6.mp3`
-  if (levelOrKey.type === 'cv_syllable' && levelOrKey.syllable) {
-    const k = `cv-${levelOrKey.syllable}-3`
-    if (DEMO_KEYS.has(k)) return `/audio/demos/${k}.mp3`
-  }
   if (levelOrKey.type === 'syllable_train' && levelOrKey.syllable) {
     const k = `tr-${levelOrKey.syllable}-5`
     if (DEMO_KEYS.has(k)) return `/audio/demos/${k}.mp3`
@@ -209,6 +213,7 @@ export default function PhonationStudio({ engineFactory, levels = STARTER_LEVELS
       if (set.recog && !recog.current) {
         recognizerFactory().then((r) => { recog.current = r; return r?.ready?.() }).catch(() => {})
       }
+      try { new Audio('/audio/pg/yay.mp3').load(); new Audio('/audio/pg/again.mp3').load() } catch {}
       const cs = await A.current.start()
       setCapture(cs); setStage('calibrating')
       const cal = await A.current.calibrate(1500)
@@ -437,22 +442,33 @@ export default function PhonationStudio({ engineFactory, levels = STARTER_LEVELS
 
       {stage === 'ready' && level && (
         <main className="st-ready">
-          <div className="st-orb" aria-hidden="true"><Face /><span className="st-hat">{outfit || avatar.badge}</span></div>
+          <div className="st-orb" aria-hidden="true"><img className="st-orb-img" src={`/companions/${avatar.id}.jpg`} alt="" /></div>
           <div className="st-readycard">
-            <div className="st-bigico" aria-hidden="true">{ICON[level.type] ?? '🔆'}</div>
             {levelSay(level) && <div className="st-say" aria-hidden="true">{levelSay(level)}</div>}
             <h2>{label || levelTitle(level)}</h2>
-            {run && <p className="st-from">{(CAST[run.quest.chapters[run.i].who] || CAST.narr).icon} {(CAST[run.quest.chapters[run.i].who] || CAST.narr).name} is counting on you</p>}
+            {run && <p className="st-from">{(CAST[run.quest.chapters[run.i].who] || CAST.narr).name} is counting on you</p>}
             <p className="st-lead">{levelPrompt(level)}</p>
             <ol className="st-steps">{(HOWTO[level.type] || HOWTO.default).map((s, i) => <li key={i}><b>{i + 1}</b>{s}</li>)}</ol>
             {count === null
-              ? <div className="st-actions"><button className="st-btn big" onClick={() => setCount(3)}>I’m ready!</button><button className="st-btn ghost" onClick={() => say(`${levelPrompt(level)} ${(HOWTO[level.type] || HOWTO.default).join(' ')}`)}>🔊 Hear it</button><button className="st-link" onClick={() => { setRun(null); setStage('menu') }}>Back</button></div>
+              ? <div className="st-actions"><button className="st-btn big" onClick={() => setCount(3)}>I’m ready!</button><button className="st-btn ghost" onClick={() => say(`${levelPrompt(level)} ${(HOWTO[level.type] || HOWTO.default).join(' ')}`, level)}><SvgSpeaker />Hear it</button><button className="st-link" onClick={() => { setRun(null); setStage('menu') }}>Back</button></div>
               : <div className="st-count" role="status" aria-live="assertive" key={count}>{count === 0 ? 'Go!' : count}</div>}
           </div>
         </main>
       )}
 
-      {stage === 'scene' && scene && <Scene lines={scene.lines} cast={CAST} reduced={reduced} world={world} onSpeak={say} onDone={() => { setScene(null); setStage('ready') }} />}
+      {stage === 'scene' && scene && (
+        <Scene
+          lines={scene.lines}
+          cast={CAST}
+          reduced={reduced}
+          world={world}
+          worldImg={WORLD_IMG[run?.quest?.world || worldId]}
+          avatarImg={`/companions/${avatar.id}.jpg`}
+          avatarName={avatar.name}
+          onSpeak={say}
+          onDone={() => { setScene(null); startWithDemo(level) }}
+        />
+      )}
 
       {stage === 'menu' && (
         <main className="st-menu">
@@ -592,10 +608,19 @@ export default function PhonationStudio({ engineFactory, levels = STARTER_LEVELS
                   startWithDemo(nl)
                 }
                 return (
-                  <div className="st-actions">
-                    {canNext && <button className="st-btn big" onClick={goNext}>Next level →</button>}
-                    <button className={canNext ? 'st-btn ghost' : 'st-btn'} onClick={() => play(level)}>Again</button>
-                    <button className="st-btn ghost" onClick={() => { setRun(null); setShowAll(false); setStage('menu') }}>Back to cards</button>
+                  <div className="st-result-actions">
+                    {canNext
+                      ? <>
+                          <button className="st-btn big st-next-btn" onClick={goNext}>Next level →</button>
+                          <div className="st-actions-sub">
+                            <button className="st-btn ghost" onClick={() => play(level)}>Again</button>
+                            <button className="st-btn ghost" onClick={() => { setRun(null); setShowAll(false); setStage('menu') }}>Back to cards</button>
+                          </div>
+                        </>
+                      : <>
+                          <button className="st-btn big st-next-btn" onClick={() => play(level)}>Again</button>
+                          <button className="st-btn ghost st-sub-btn" onClick={() => { setRun(null); setShowAll(false); setStage('menu') }}>Back to cards</button>
+                        </>}
                   </div>
                 )
               })()}
