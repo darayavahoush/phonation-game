@@ -1,5 +1,5 @@
 // Stress: "pa" x3 through things a real microphone/browser does to a voice. Prints pass / reliable / flags.
-import { PhonationAnalyzer } from '../PhonationAnalyzer.js';
+import { PhonationAnalyzer } from '../src/PhonationAnalyzer.js';
 import { FS, tone, silence, concat, noise, feed, calibrate, rng } from './synth.js';
 
 const voice = (f0, { amp = 0.25, period = 0.35, voiced = 0.14, n = 3, lead = 0.4 } = {}) =>

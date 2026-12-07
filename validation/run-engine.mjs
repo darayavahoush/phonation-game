@@ -16,7 +16,7 @@
 //     "truth": { "passed": true, "count": 5, "mptSec": 6.2 } }   // whatever labels you have
 import fs from 'node:fs';
 import path from 'node:path';
-import { PhonationAnalyzer } from '../PhonationAnalyzer.js';
+import { PhonationAnalyzer } from '../src/PhonationAnalyzer.js';
 import { readWav } from './wav.mjs';
 
 const args = process.argv.slice(2);

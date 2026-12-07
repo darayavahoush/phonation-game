@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { PhonationAnalyzer } from '../PhonationAnalyzer.js';
-import { NOISE_FLOOR, NoiseTracker, estimateFloor, primaryIssueOf } from '../noiseFloor.js';
+import { PhonationAnalyzer } from '../src/PhonationAnalyzer.js';
+import { NOISE_FLOOR, NoiseTracker, estimateFloor, primaryIssueOf } from '../src/noiseFloor.js';
 import { FS, rng, noise, tone, burst, silence, concat, withNoise, feed } from './synth.js';
 
 const LEVEL = { id: 's', type: 'sustained_voicing', targetDurationSec: 1 };

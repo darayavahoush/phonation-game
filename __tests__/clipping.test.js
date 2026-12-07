@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { PhonationAnalyzer } from '../PhonationAnalyzer.js';
-import { FeatureExtractor } from '../FeatureExtractor.js';
+import { PhonationAnalyzer } from '../src/PhonationAnalyzer.js';
+import { FeatureExtractor } from '../src/FeatureExtractor.js';
 import { FS, tone, silence, concat, withNoise, feed, calibrate } from './synth.js';
 
 const LEVEL = { id: 'sv-clip', type: 'sustained_voicing', targetDurationSec: 2 };

@@ -1,6 +1,6 @@
 // Fantasy content for the kids' studio. Pure data + tiny helpers: no audio, nothing about the child is stored.
 // A chapter = one short story beat that asks for one level. `sound` + `mode` build the level; the story is just the wrapper.
-import { validateLevel } from '../../levelSchema.js'
+import { validateLevel } from '../../src/levelSchema.js'
 
 export const AVATARS = [
   { id: 'lumi', name: 'Lumi', kind: 'lantern sprite', badge: '🕯️', body: [255, 155, 84], glow: [255, 208, 138], blurb: 'Glows brighter when you sing!' },

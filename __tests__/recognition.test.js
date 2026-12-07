@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { PhonationAnalyzer } from '../PhonationAnalyzer.js';
-import { PhonationEngine } from '../PhonationEngine.js';
+import { PhonationAnalyzer } from '../src/PhonationAnalyzer.js';
+import { PhonationEngine } from '../src/PhonationEngine.js';
 import {
   scorePosteriors, resolveTargets, ctcGreedy, softmaxRows, normalizeVocab,
 } from '../recognition/posteriors.js';
@@ -296,10 +296,10 @@ test('buildDraftPrompt demands clinician review and forbids diagnosis', () => {
 // ------------------------------------------------------------ worklet source
 
 import { readFileSync } from 'node:fs';
-import { WORKLET_SOURCE } from '../workletSource.js';
+import { WORKLET_SOURCE } from '../src/workletSource.js';
 
 test('embedded worklet source matches phonation-worklet.js (no drift) and registers the processor', () => {
-  const file = readFileSync(new URL('../phonation-worklet.js', import.meta.url), 'utf8');
+  const file = readFileSync(new URL('../src/phonation-worklet.js', import.meta.url), 'utf8');
   assert.equal(WORKLET_SOURCE, file);
   assert.match(WORKLET_SOURCE, /registerProcessor\('phonation-capture'/);
 });

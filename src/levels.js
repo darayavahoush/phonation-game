@@ -1,5 +1,5 @@
 import { LEVEL_TYPES as T } from './levelSchema.js';
-import { PITCH_GLIDE_STEPS } from './recognition/pitchGlideLevels.js';
+import { PITCH_GLIDE_STEPS } from '../recognition/pitchGlideLevels.js';
 
 /**
  * Starter curriculum. These are illustrative STARTING POINTS for a clinician to

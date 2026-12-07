@@ -1,11 +1,11 @@
-export { PhonationEngine } from './PhonationEngine.js';
-export { PhonationAnalyzer } from './PhonationAnalyzer.js';
-export { FeatureExtractor, PROFILES } from './FeatureExtractor.js';
-export { LEVEL_TYPES, MANNERS, mannerOf, validateLevel, normalizeLevel } from './levelSchema.js';
-export { scoreTrial, SCHEMA_VERSION, QUALITY } from './scoring.js';
-export { STARTER_LEVELS } from './levels.js';
+export { PhonationEngine } from './src/PhonationEngine.js';
+export { PhonationAnalyzer } from './src/PhonationAnalyzer.js';
+export { FeatureExtractor, PROFILES } from './src/FeatureExtractor.js';
+export { LEVEL_TYPES, MANNERS, mannerOf, validateLevel, normalizeLevel } from './src/levelSchema.js';
+export { scoreTrial, SCHEMA_VERSION, QUALITY } from './src/scoring.js';
+export { STARTER_LEVELS } from './src/levels.js';
 export { NullRecognizer, MockRecognizer, TransformersPhonemeRecognizer, resampleLinear, MODEL_SAMPLE_RATE } from './recognition/recognizers.js';
 export { stopVoicingCue, decideConsonant, VOICING_CUE } from './recognition/voicingCue.js';
 export { scorePosteriors, resolveTargets, ctcGreedy, softmaxRows, normalizeVocab, THRESHOLDS } from './recognition/posteriors.js';
 export { summarizeForReport, buildDraftPrompt } from './report/summary.js';
-export { NOISE_FLOOR, estimateFloor, NoiseTracker, primaryIssueOf } from './noiseFloor.js';
+export { NOISE_FLOOR, estimateFloor, NoiseTracker, primaryIssueOf } from './src/noiseFloor.js';

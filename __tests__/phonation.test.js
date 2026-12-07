@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { Decimator, yin, hzToSemitones, FFT } from '../dsp.js';
-import { FeatureExtractor } from '../FeatureExtractor.js';
-import { PhonationAnalyzer } from '../PhonationAnalyzer.js';
-import { validateLevel, normalizeLevel, mannerOf } from '../levelSchema.js';
+import { Decimator, yin, hzToSemitones, FFT } from '../src/dsp.js';
+import { FeatureExtractor } from '../src/FeatureExtractor.js';
+import { PhonationAnalyzer } from '../src/PhonationAnalyzer.js';
+import { validateLevel, normalizeLevel, mannerOf } from '../src/levelSchema.js';
 import { FS, noise, tone, burst, silence, concat, withNoise, feed, calibrate } from './synth.js';
 
 const near = (actual, expected, tol, msg) =>

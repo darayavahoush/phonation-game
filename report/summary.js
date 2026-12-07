@@ -4,7 +4,7 @@
  * This module makes NO network calls; sending the summary anywhere is the app's decision,
  * and a clinician must review any generated text.
  */
-import { median } from '../dsp.js';
+import { median } from '../src/dsp.js';
 
 const EXPERIMENTAL_METRICS = new Set(['votMeanMs', 'votSdMs', 'mannerMatches', 'expectedManner']);
 const SKIP_METRICS = new Set(['steady']); // booleans handled separately
