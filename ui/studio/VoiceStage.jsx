@@ -71,7 +71,10 @@ export default function VoiceStage({ read, active, goalMs, glide, targetLabel, l
           const isHold = levelType === 'sustained_voicing'
           const shapeAt = (u) => {
             if (isHold) return Math.sin(Math.PI * Math.min(1, Math.max(0, u))) * 0.72
-            if (isTrain) return Math.pow(Math.max(0, Math.sin(u * Math.PI * 5)), 1.6) * 0.65
+            if (isTrain) {
+              const beats = /\b5\b|5×/.test(targetLabel) ? 5 : 3
+              return Math.pow(Math.max(0, Math.sin(u * Math.PI * beats)), 1.6) * 0.65
+            }
             if (isVoiceless) {
               // Puff spike at u ~ 0.18, gap at 0.28, open vowel hill peaking at 0.58
               const puff = Math.exp(-Math.pow((u - 0.18) / 0.045, 2)) * 0.42
@@ -121,10 +124,10 @@ export default function VoiceStage({ read, active, goalMs, glide, targetLabel, l
             ctx.fillStyle = rgba(AV.glow, 0.28)
             ctx.fill()
           }
-          ctx.font = '800 18px system-ui, sans-serif'
-          ctx.fillStyle = v.voiced ? 'rgba(255, 232, 163, 0.95)' : 'rgba(255, 255, 255, 0.45)'
+          ctx.font = '800 17px system-ui, sans-serif'
+          ctx.fillStyle = v.voiced ? 'rgba(255, 232, 163, 0.95)' : 'rgba(255, 255, 255, 0.6)'
           ctx.textAlign = 'center'
-          ctx.fillText(targetLabel, gx0 + gw * 0.5, H * 0.5 + 6)
+          ctx.fillText(targetLabel, gx0 + gw * 0.5, H * 0.12)
           ctx.restore()
         }
         for (let L = 0; L < 3; L++) {

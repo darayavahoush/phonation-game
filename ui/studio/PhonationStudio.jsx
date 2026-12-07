@@ -34,6 +34,22 @@ const SvgPlay = () => (
   </svg>
 )
 
+const SvgReplay = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+    <path d="M3 3v5h5" />
+  </svg>
+)
+
+const SvgCards = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect x="3" y="3" width="7.5" height="7.5" rx="2" />
+    <rect x="13.5" y="3" width="7.5" height="7.5" rx="2" />
+    <rect x="3" y="13.5" width="7.5" height="7.5" rx="2" />
+    <rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2" />
+  </svg>
+)
+
 function checkSustainedVowel(audio, sampleRate, targetSound) {
   if (!audio || audio.length < sampleRate * 0.3) return { ok: true }
   const target = String(targetSound || '').toLowerCase()[0]
@@ -87,7 +103,7 @@ const DEMO_KEYS = new Set([
   'howto', 'sv-a-1', 'sv-m-2', 'sv-a-3',
   'cv-pa-1', 'cv-pa-2', 'cv-ba-1', 'cv-ma-2',
   'cv-ba-3', 'cv-ma-3', 'cv-pa-3', 'cv-da-3', 'cv-ta-3', 'cv-ka-3',
-  'tr-ba-5', 'tr-ma-5', 'lr-up-6', 'lr-down-6', 'pg-up', 'pg-down',
+  'tr-ba-3', 'tr-ma-3', 'tr-ba-5', 'tr-ma-5', 'lr-up-6', 'lr-down-6', 'pg-up', 'pg-down',
 ])
 
 function demoUrlFor(levelOrKey) {
@@ -99,13 +115,15 @@ function demoUrlFor(levelOrKey) {
     const fb = `cv-${levelOrKey.syllable}-3`
     if (DEMO_KEYS.has(fb)) return `/audio/demos/${fb}.mp3`
   }
+  if (levelOrKey.type === 'syllable_train' && levelOrKey.syllable) {
+    const exact = `tr-${levelOrKey.syllable}-${(levelOrKey.minSyllables || 3) <= 3 ? 3 : 5}`
+    if (DEMO_KEYS.has(exact)) return `/audio/demos/${exact}.mp3`
+    const fb = `tr-${levelOrKey.syllable}-5`
+    if (DEMO_KEYS.has(fb)) return `/audio/demos/${fb}.mp3`
+  }
   if (DEMO_KEYS.has(levelOrKey.id)) return `/audio/demos/${levelOrKey.id}.mp3`
   if (levelOrKey.type === 'pitch_glide') return `/audio/demos/pg-${levelOrKey.direction === 'down' ? 'down' : 'up'}.mp3`
   if (levelOrKey.type === 'loudness_ramp') return `/audio/demos/lr-${levelOrKey.direction === 'down' ? 'down' : 'up'}-6.mp3`
-  if (levelOrKey.type === 'syllable_train' && levelOrKey.syllable) {
-    const k = `tr-${levelOrKey.syllable}-5`
-    if (DEMO_KEYS.has(k)) return `/audio/demos/${k}.mp3`
-  }
   if (levelOrKey.type === 'sustained_voicing' && levelOrKey.sound) {
     const k = levelOrKey.sound === 'm' ? 'sv-m-2' : 'sv-a-1'
     return `/audio/demos/${k}.mp3`
@@ -122,30 +140,41 @@ function stopAudio() {
   try { speechSynthesis.cancel() } catch {}
 }
 
-function playClip(url, onEnded) {
+function playClip(url, onEnded, onErrorFallback = null) {
   stopAudio()
   if (!url) { onEnded?.(); return }
   const a = new Audio(url)
   activeAudio = a
   a.onended = () => { if (activeAudio === a) activeAudio = null; onEnded?.() }
-  a.onerror = () => { if (activeAudio === a) activeAudio = null; onEnded?.() }
-  a.play().catch(() => { if (activeAudio === a) activeAudio = null; onEnded?.() })
+  a.onerror = () => {
+    if (activeAudio === a) activeAudio = null
+    if (onErrorFallback) onErrorFallback(); else onEnded?.()
+  }
+  a.play().catch(() => {
+    if (activeAudio === a) activeAudio = null
+    if (onErrorFallback) onErrorFallback(); else onEnded?.()
+  })
 }
 
 const say = (t, key = null, onEnded = null) => {
   const url = demoUrlFor(key)
   if (url) { playClip(url, onEnded); return }
-  try {
-    stopAudio()
-    const u = new SpeechSynthesisUtterance(t)
-    u.lang = 'en-IN'
-    const voices = speechSynthesis.getVoices?.() || []
-    const inVoice = voices.find((v) => /en[-_]IN/i.test(v.lang))
-    if (inVoice) u.voice = inVoice
-    u.onend = () => onEnded?.()
-    u.onerror = () => onEnded?.()
-    speechSynthesis.speak(u)
-  } catch { onEnded?.() }
+  const cleanText = String(t || '').replace(/\*[^*]*\*/g, ' ').replace(/\s+/g, ' ').trim()
+  if (!cleanText) { onEnded?.(); return }
+  const speakWeb = () => {
+    try {
+      stopAudio()
+      const u = new SpeechSynthesisUtterance(cleanText)
+      u.lang = 'en-IN'
+      const voices = speechSynthesis.getVoices?.() || []
+      const inVoice = voices.find((v) => /en[-_]IN/i.test(v.lang))
+      if (inVoice) u.voice = inVoice
+      u.onend = () => onEnded?.()
+      u.onerror = () => onEnded?.()
+      speechSynthesis.speak(u)
+    } catch { onEnded?.() }
+  }
+  playClip(`/api/tts?text=${encodeURIComponent(cleanText)}`, onEnded, speakWeb)
 }
 const GAIN = { soft: 0.6, normal: 1, strong: 1.5 }
 const MAX_TRIAL_MS = 30000
@@ -330,8 +359,8 @@ export default function PhonationStudio({ engineFactory, levels = STARTER_LEVELS
         r.mismatchReason = `I heard “${r.recognition.heard}” instead of “${level.syllable || level.sound}”.`
       } else if (
         r.recognition?.ok &&
-        level?.type === 'cv_syllable' &&
-        (r.metrics?.syllableCount ?? 0) >= Math.max(1, (level.reps || 1) - 1) &&
+        (level?.type === 'cv_syllable' || level?.type === 'syllable_train') &&
+        (r.metrics?.syllableCount ?? 0) >= Math.max(1, ((level.reps ?? level.minSyllables ?? 1) - 1)) &&
         r.recognition?.consonant &&
         r.recognition.consonant.targetPeak >= r.recognition.consonant.competitorPeak - 0.02
       ) {
@@ -551,9 +580,9 @@ export default function PhonationStudio({ engineFactory, levels = STARTER_LEVELS
 
       {stage === 'demo' && level && (
         <main className="st-ready">
-          <div className="st-orb" aria-hidden="true"><Face /></div>
+          <div className="st-orb" aria-hidden="true"><img className="st-orb-img" src={`/companions/${avatar.id}.jpg`} alt="" /></div>
           <div className="st-readycard">
-            {levelSay(level) && <div className="st-say" aria-hidden="true">{levelSay(level)}</div>}
+            {levelSay(level) && <div className={`st-say ${/\s/.test(levelSay(level)) ? 'multi' : ''}`} aria-hidden="true">{levelSay(level)}</div>}
             <h2>{label || levelTitle(level)}</h2>
             <p className="st-lead">{levelPrompt(level)}</p>
             <p className="st-coach">Listening to demo… Get ready to repeat!</p>
@@ -571,8 +600,8 @@ export default function PhonationStudio({ engineFactory, levels = STARTER_LEVELS
           <VoiceStage read={A.current.read} active={stage === 'play' && !checking} goalMs={goal} glide={level.type === 'pitch_glide'} targetLabel={levelSay(level)} levelType={level.type} gain={GAIN[set.gain]} reduced={reduced} onOnset={() => setTally((n) => n + 1)} avatar={avatar} world={world} outfit={outfit} />
           <div className="st-copy" aria-live="polite">
             {stage === 'play' && <>
-              {levelSay(level) && <div className="st-say" aria-hidden="true">{levelSay(level)}</div>}
-              {run ? <p className="st-playstory">{(CAST[run.quest.chapters[run.i].who] || CAST.narr).icon} {run.quest.chapters[run.i].text}</p> : null}
+              {levelSay(level) && <div className={`st-say ${/\s/.test(levelSay(level)) ? 'multi' : ''}`} aria-hidden="true">{levelSay(level)}</div>}
+              {run ? <p className="st-playstory">{run.quest.chapters[run.i].text.replace(/\*[^*]*\*/g, '').replace(/\s+/g, ' ').trim()}</p> : null}
               <h2>{levelPrompt(level)}</h2>
               {checking
                 ? <div className="st-checking" role="status" aria-live="polite"><span className="st-checking-dots"><i /><i /><i /></span><span>Checking your sound…</span></div>
@@ -609,18 +638,11 @@ export default function PhonationStudio({ engineFactory, levels = STARTER_LEVELS
                 }
                 return (
                   <div className="st-result-actions">
-                    {canNext
-                      ? <>
-                          <button className="st-btn big st-next-btn" onClick={goNext}>Next level →</button>
-                          <div className="st-actions-sub">
-                            <button className="st-btn ghost" onClick={() => play(level)}>Again</button>
-                            <button className="st-btn ghost" onClick={() => { setRun(null); setShowAll(false); setStage('menu') }}>Back to cards</button>
-                          </div>
-                        </>
-                      : <>
-                          <button className="st-btn big st-next-btn" onClick={() => play(level)}>Again</button>
-                          <button className="st-btn ghost st-sub-btn" onClick={() => { setRun(null); setShowAll(false); setStage('menu') }}>Back to cards</button>
-                        </>}
+                    {canNext && <button className="st-btn big st-next-btn" onClick={goNext}>Next level →</button>}
+                    <div className="st-actions-icons">
+                      <button className="st-icon-btn" onClick={() => play(level)} title="Again" aria-label="Again"><SvgReplay /></button>
+                      <button className="st-icon-btn" onClick={() => { setRun(null); setShowAll(false); setStage('menu') }} title="Back to cards" aria-label="Back to cards"><SvgCards /></button>
+                    </div>
                   </div>
                 )
               })()}

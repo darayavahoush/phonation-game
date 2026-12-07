@@ -32,7 +32,7 @@ export const cleanSound = (s) => String(s || '').toLowerCase().replace(/[^a-z]/g
 export function makeLevel(sound, mode = 'pop', extra = {}) {
   const s = cleanSound(sound); if (!s) return null
   const base = { id: `fun-${mode}-${s}`, label: `“${s}”`, ...extra }
-  const spec = mode === 'train' ? { ...base, type: 'syllable_train', syllable: s, minSyllables: 5, durationSec: 5 }
+  const spec = mode === 'train' ? { ...base, type: 'syllable_train', syllable: s, minSyllables: extra.minSyllables ?? 3, durationSec: extra.durationSec ?? 4 }
     : mode === 'hold' ? { ...base, type: 'sustained_voicing', sound: s[0], syllable: s, targetDurationSec: 2 }
     : { ...base, type: 'cv_syllable', syllable: s, reps: 1, votBoundaryMs: 'ptk'.includes(s[0]) ? 28 : 30, requireMannerMatch: true }
   const v = validateLevel(spec)
@@ -129,8 +129,10 @@ const SURPRISE_SOUNDS = ['ba', 'ma', 'pa', 'da', 'ta', 'ka']
 export function chapterLevel(ch, twisted, quest, i) {
   const qi = QUESTS.indexOf(quest)
   const reps = qi === 0 && i === 0 ? 1 : qi <= 1 ? 2 : 3
+  const trainOpts = { minSyllables: qi <= 1 ? 3 : 5, durationSec: qi <= 1 ? 4 : 5 }
+  const extra = ch.mode === 'pop' ? { reps } : ch.mode === 'train' ? trainOpts : {}
   const base = ch.glide ? GLIDE(ch.glide) : ch.ramp ? RAMP(ch.ramp)
-    : makeLevel(twisted && ch.mode !== 'hold' ? SURPRISE_SOUNDS[(i * 3 + quest.id.length) % SURPRISE_SOUNDS.length] : ch.sound, ch.mode, ch.mode === 'pop' ? { reps } : {})
+    : makeLevel(twisted && ch.mode !== 'hold' ? SURPRISE_SOUNDS[(i * 3 + quest.id.length) % SURPRISE_SOUNDS.length] : ch.sound, ch.mode, extra)
   return base ? { ...base, id: `${quest.id}-${i}${twisted ? '-t' : ''}` } : null
 }
 

@@ -152,6 +152,7 @@
 .st-why { font-size: .9rem; color: var(--mute) !important; opacity: .85; }
 
 .st-say { font: 800 clamp(3.5rem, 14vw, 7rem)/1 var(--display); color: var(--lamp); letter-spacing: .04em; text-shadow: 0 0 24px rgba(255,155,84,.55); margin: .25rem 0; }
+.st-say.multi { font-size: clamp(2rem, 5.5vw, 3.2rem); white-space: nowrap; letter-spacing: .02em; }
 
 /* ---- v4: fantasy worlds, friends, saga ---- */
 .st-root { transition: background 1s ease; }
@@ -254,14 +255,21 @@
 @keyframes st-bounce { 0%, 80%, 100% { transform: scale(.65); opacity: .45; } 40% { transform: scale(1.15); opacity: 1; } }
 
 /* ---- Clean result button hierarchy ---- */
-.st-result-actions { display: grid; gap: .7rem; width: min(22rem, 100%); margin-top: .5rem; }
+.st-result-actions { display: flex; flex-direction: column; align-items: flex-start; gap: .8rem; width: min(20rem, 100%); margin-top: .5rem; }
 .st-next-btn { width: 100%; min-height: 3.5rem !important; font-size: 1.15rem !important; justify-content: center; box-shadow: 0 6px 0 #c86a2b, 0 12px 28px rgba(255,155,84,.38) !important; }
-.st-actions-sub { display: grid; grid-template-columns: 1fr 1fr; gap: .65rem; }
-.st-actions-sub .st-btn, .st-sub-btn { width: 100%; min-height: 2.85rem; justify-content: center; font-size: .95rem; border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.07); }
-.st-actions-sub .st-btn:hover, .st-sub-btn:hover { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.38); }
+.st-actions-icons { display: flex; align-items: center; gap: .75rem; }
+.st-icon-btn { width: 3.25rem; height: 3.25rem; display: grid; place-items: center; border-radius: 50%; border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.08); color: var(--shell); cursor: pointer; transition: transform .18s ease, background .18s ease, border-color .18s ease; }
+.st-icon-btn:hover { background: rgba(255,255,255,.16); border-color: var(--lamp); transform: translateY(-2px); color: var(--lamp); }
+.st-icon-btn:active { transform: scale(.95); }
 
 /* ---- Illustrated animated story Scene ---- */
 .st-orb-img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+.st-scene-hero.is-sleeping .st-scene-avatar { filter: brightness(.85) saturate(.9); }
+.st-zzz { position: absolute; top: -12%; right: -6%; display: flex; gap: .2rem; pointer-events: none; }
+.st-zzz span { font: 800 1.4rem var(--display); color: #FFD08A; opacity: 0; animation: st-floatz 2.6s ease-out infinite; }
+.st-zzz span:nth-child(2) { font-size: 1.85rem; animation-delay: .6s; }
+.st-zzz span:nth-child(3) { font-size: 1.15rem; animation-delay: 1.2s; }
+@keyframes st-floatz { 0% { transform: translate(0, 8px) scale(.7); opacity: 0; } 30% { opacity: .95; } 100% { transform: translate(12px, -28px) scale(1.15); opacity: 0; } }
 .st-scene-backdrop { position: fixed; inset: 0; background-size: cover; background-position: center; opacity: .24; filter: blur(6px) saturate(1.15); transform: scale(1.06); animation: st-kenburns 14s ease-in-out infinite alternate; pointer-events: none; z-index: 0; }
 @keyframes st-kenburns { from { transform: scale(1.04); } to { transform: scale(1.12); } }
 .st-scene-hero { position: relative; z-index: 1; width: clamp(8.5rem, 24vw, 11rem); aspect-ratio: 1; display: grid; place-items: center; animation: st-actorin .6s cubic-bezier(.34,1.56,.64,1) both, st-bob 3.6s ease-in-out .6s infinite; }

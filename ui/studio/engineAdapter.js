@@ -22,7 +22,7 @@ export const levelTarget = (l) => {
 // Big text for the stage: a single syllable, repeated for trains ("ba ba ba"), stretched for sustained sounds ("aaa").
 export const levelSay = (l) => {
   const t = levelTarget(l); if (!t) return null
-  if (l.type === 'syllable_train') return `${t} ${t} ${t}`
+  if (l.type === 'syllable_train') return (l.minSyllables || 3) <= 3 ? `${t} ${t} ${t}` : `${t} × ${l.minSyllables}`
   if (l.type === 'sustained_voicing' && t.length === 1) return t.repeat(3)
   return t
 }
@@ -33,7 +33,7 @@ export const levelPrompt = (l) => {
   return {
     sustained_voicing: `Say ${s} and keep it going.`,
     cv_syllable: l.reps === 1 ? `Say ${s} once, clearly.` : `Say ${s} quickly, then rest.${l.reps ? ` Do it ${l.reps} times.` : ''}`,
-    syllable_train: `Say ${s} again and again, steady and even.`,
+    syllable_train: `Say ${s} ${l.minSyllables || 3} times, steady and even.`,
     pitch_glide: 'Slide your voice up, or down, like a slide at the park.',
     loudness_ramp: 'Start quiet. Get louder, slowly.',
   }[l.type] ?? 'Make a sound.'
